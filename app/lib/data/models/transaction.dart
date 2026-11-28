@@ -37,6 +37,7 @@ class Transaction extends Equatable {
   final TransactionSource source;
   final String? receiptPath; // Storage path receipts/{uid}/{txnId}.jpg
 
+  /// Builds a Transaction from a Firestore document.
   /// [baseCurrency] comes from the user's profile: the document stores only
   /// `baseAmountMinor`, not the base currency itself.
   factory Transaction.fromMap(
@@ -44,22 +45,34 @@ class Transaction extends Equatable {
     String id, {
     required String baseCurrency,
   }) {
+    // Firestore stores two plain fields; we rebuild one Money from them.
+    final amount = Money(map['amountMinor'] as int, map['currency'] as String);
+    final baseAmount = Money(map['baseAmountMinor'] as int, baseCurrency);
+
+    // Firestore stores dates as a Timestamp, so convert it back to a DateTime.
+    final timestamp = map['date'] as Timestamp;
+
+    // Optional text fields may be missing, so fall back to an empty string.
+    final merchant = map['merchant'] ?? '';
+    final note = map['note'] ?? '';
+
     return Transaction(
       id: id,
       type: TransactionType.values.byName(map['type'] as String),
-      amount: Money(map['amountMinor'] as int, map['currency'] as String),
-      baseAmount: Money(map['baseAmountMinor'] as int, baseCurrency),
+      amount: amount,
+      baseAmount: baseAmount,
       fxRate: (map['fxRate'] as num).toDouble(),
       fxDate: map['fxDate'] as String,
       categoryId: map['categoryId'] as String,
-      merchant: (map['merchant'] as String?) ?? '',
-      note: (map['note'] as String?) ?? '',
-      date: (map['date'] as Timestamp).toDate(),
+      merchant: merchant,
+      note: note,
+      date: timestamp.toDate(),
       source: _sourceFromString(map['source'] as String?),
       receiptPath: map['receiptPath'] as String?,
     );
   }
 
+  /// Turns the Transaction into a Firestore document.
   /// The id is the document id, so it is not part of the map.
   Map<String, dynamic> toMap() => {
         'type': type.name,
@@ -76,19 +89,21 @@ class Transaction extends Equatable {
         'receiptPath': receiptPath,
       };
 
+  // The ERD stores the source as "manual", "scan" or "quick_add".
+  static TransactionSource _sourceFromString(String? value) {
+    if (value == 'scan') return TransactionSource.scan;
+    if (value == 'quick_add') return TransactionSource.quickAdd;
+    return TransactionSource.manual;
+  }
 
-  static TransactionSource _sourceFromString(String? value) => switch (value) {
-        'scan' => TransactionSource.scan,
-        'quick_add' => TransactionSource.quickAdd,
-        _ => TransactionSource.manual,
-      };
+  static String _sourceToString(TransactionSource source) {
+    if (source == TransactionSource.scan) return 'scan';
+    if (source == TransactionSource.quickAdd) return 'quick_add';
+    return 'manual';
+  }
 
-  static String _sourceToString(TransactionSource source) => switch (source) {
-        TransactionSource.manual => 'manual',
-        TransactionSource.scan => 'scan',
-        TransactionSource.quickAdd => 'quick_add',
-      };
-
+  // Equatable compares these fields, so two Transactions with the same
+  // values are equal. Add any new field here too.
   @override
   List<Object?> get props => [
         id, type, amount, baseAmount, fxRate, fxDate, categoryId,

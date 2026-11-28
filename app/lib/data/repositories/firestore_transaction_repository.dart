@@ -1,3 +1,5 @@
+// "hide Transaction" because Firestore has its own class called Transaction,
+// which would clash with our Transaction model.
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -22,6 +24,7 @@ class FirestoreTransactionRepository implements TransactionRepository {
   final FirebaseAuth _auth;
   final FirebaseStorage _storage;
 
+  /// users/{uid}/transactions for the signed-in user.
   CollectionReference<Map<String, dynamic>> get _col {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw const Failure('Please sign in first.');
@@ -31,55 +34,59 @@ class FirestoreTransactionRepository implements TransactionRepository {
   @override
   String newId() => _col.doc().id;
 
+  
   @override
   Stream<List<Transaction>> watch(DateTime month) {
     final start = DateTime(month.year, month.month);
     final end = DateTime(month.year, month.month + 1);
 
-    return _col
+    final query = _col
         .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
         .where('date', isLessThan: Timestamp.fromDate(end))
-        .orderBy('date', descending: true)
-        .snapshots()
-        .map((snap) => [
-              for (final doc in snap.docs)
-                Transaction.fromMap(doc.data(), doc.id, baseCurrency: baseCurrency),
-            ]);
+        .orderBy('date', descending: true);
+
+    return query.snapshots().map((snapshot) {
+      final list = <Transaction>[];
+      for (final doc in snapshot.docs) {
+        list.add(Transaction.fromMap(doc.data(), doc.id,
+            baseCurrency: baseCurrency));
+      }
+      return list;
+    });
   }
+
+
 
   @override
   Future<void> add(Transaction txn) async {
- 
-    _col.doc(txn.id).set({
-      ...txn.toMap(),
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }).catchError(_ignoreBackground);
+    final data = txn.toMap();
+    data['createdAt'] = FieldValue.serverTimestamp();
+    data['updatedAt'] = FieldValue.serverTimestamp();
+    _col.doc(txn.id).set(data).catchError(_ignoreError);
   }
 
   @override
   Future<void> update(Transaction txn) async {
-    _col.doc(txn.id).update({
-      ...txn.toMap(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }).catchError(_ignoreBackground);
+    final data = txn.toMap();
+    data['updatedAt'] = FieldValue.serverTimestamp();
+    _col.doc(txn.id).update(data).catchError(_ignoreError);
   }
 
   @override
   Future<void> delete(Transaction txn) async {
-    _col.doc(txn.id).delete().catchError(_ignoreBackground);
+    _col.doc(txn.id).delete().catchError(_ignoreError);
 
+    // Also remove the receipt photo, if there is one.
     final path = txn.receiptPath;
     if (path != null) {
-
       try {
         await _storage.ref(path).delete();
       } on FirebaseException {
-        // ignore
+        // The photo may already be gone; the transaction is deleted anyway.
       }
     }
   }
 
-
-  static void _ignoreBackground(Object error) {}
+  // Does nothing with the error. See the note above the write methods.
+  static void _ignoreError(Object error) {}
 }

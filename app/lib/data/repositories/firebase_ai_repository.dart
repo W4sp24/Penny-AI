@@ -91,14 +91,22 @@ class FirebaseAiRepository implements AiRepository {
   }
 
   // The backend only needs id + name for each category.
-  List<Map<String, String>> _categoryRefs(List<Category> categories) =>
-      [for (final c in categories) {'id': c.id, 'name': c.name}];
+  List<Map<String, String>> _categoryRefs(List<Category> categories) {
+    final refs = <Map<String, String>>[];
+    for (final c in categories) {
+      refs.add({'id': c.id, 'name': c.name});
+    }
+    return refs;
+  }
 
-  static String _messageFor(String code) => switch (code) {
-        'resource-exhausted' => 'Daily AI limit reached. Enter it manually.',
-        'invalid-argument' => "That doesn't look like a receipt.",
-        'unavailable' => 'Needs an internet connection.',
-        'unauthenticated' => 'Please sign in again.',
-        _ => 'Something went wrong. Enter it manually.',
-      };
+  /// Turns a Cloud Functions error code into a message the user can read.
+  static String _messageFor(String code) {
+    if (code == 'resource-exhausted') {
+      return 'Daily AI limit reached. Enter it manually.';
+    }
+    if (code == 'invalid-argument') return "That doesn't look like a receipt.";
+    if (code == 'unavailable') return 'Needs an internet connection.';
+    if (code == 'unauthenticated') return 'Please sign in again.';
+    return 'Something went wrong. Enter it manually.';
+  }
 }

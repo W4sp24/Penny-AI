@@ -20,6 +20,7 @@ class Category extends Equatable {
   final TransactionType type; // expense or income
   final bool isDefault; // true for the starter categories
 
+  /// Builds a Category from a Firestore document.
   factory Category.fromMap(Map<String, dynamic> map, String id) {
     return Category(
       id: id,
@@ -27,7 +28,7 @@ class Category extends Equatable {
       icon: map['icon'] as String,
       color: map['color'] as String,
       type: TransactionType.values.byName(map['type'] as String),
-      isDefault: (map['isDefault'] as bool?) ?? false,
+      isDefault: map['isDefault'] == true, // missing means false
     );
   }
 

@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:rxdart/rxdart.dart';
 
 import '../../core/errors/failure.dart';
 import '../default_categories.dart';
@@ -24,15 +25,32 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AppUser?> get user {
-    return _auth.authStateChanges().switchMap((fbUser) {
-      if (fbUser == null) return Stream.value(null);
+    final controller = StreamController<AppUser?>();
+    StreamSubscription? profileListener;
 
- 
-      return _userDoc(fbUser.uid)
-          .snapshots()
-          .where((snap) => snap.exists)
-          .map((snap) => AppUser.fromMap(snap.data()!, fbUser.uid));
+    final authListener = _auth.authStateChanges().listen((firebaseUser) {
+
+      profileListener?.cancel();
+
+      if (firebaseUser == null) {
+        controller.add(null);
+        return;
+      }
+
+      profileListener = _userDoc(firebaseUser.uid).snapshots().listen((snap) {
+        if (snap.exists) {
+          controller.add(AppUser.fromMap(snap.data()!, firebaseUser.uid));
+        }
+      });
     });
+
+
+    controller.onCancel = () {
+      profileListener?.cancel();
+      authListener.cancel();
+    };
+
+    return controller.stream;
   }
 
   @override
@@ -44,16 +62,21 @@ class FirebaseAuthRepository implements AuthRepository {
       );
       final uid = cred.user!.uid;
 
-   
+  
       final batch = _firestore.batch();
       final userDoc = _userDoc(uid);
-      batch.set(userDoc, {
-        ...AppUser(uid: uid, email: email, baseCurrency: 'PHP').toMap(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+
+    
+      final profile = AppUser(uid: uid, email: email, baseCurrency: 'PHP').toMap();
+      profile['createdAt'] = FieldValue.serverTimestamp();
+      batch.set(userDoc, profile);
+
+
       for (final category in defaultCategories) {
-        batch.set(userDoc.collection('categories').doc(category.id), category.toMap());
+        final categoryDoc = userDoc.collection('categories').doc(category.id);
+        batch.set(categoryDoc, category.toMap());
       }
+
       await batch.commit();
     } on FirebaseAuthException catch (e) {
       throw Failure(_messageFor(e.code), code: e.code);
@@ -74,17 +97,25 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _auth.signOut();
 
-  static String _messageFor(String code) => switch (code) {
-        'invalid-email' => 'That email address is not valid.',
-        'email-already-in-use' => 'An account with that email already exists.',
-        'weak-password' => 'Use a password with at least 6 characters.',
-        'user-not-found' ||
-        'wrong-password' ||
-        'invalid-credential' =>
-          'Wrong email or password.',
-        'user-disabled' => 'This account has been disabled.',
-        'too-many-requests' => 'Too many tries. Please wait and try again.',
-        'network-request-failed' => 'Needs an internet connection.',
-        _ => 'Something went wrong. Please try again.',
-      };
+  /// Turns a Firebase error code into a message the user can read.
+  static String _messageFor(String code) {
+    if (code == 'invalid-email') return 'That email address is not valid.';
+    if (code == 'email-already-in-use') {
+      return 'An account with that email already exists.';
+    }
+    if (code == 'weak-password') {
+      return 'Use a password with at least 6 characters.';
+    }
+    if (code == 'user-not-found' ||
+        code == 'wrong-password' ||
+        code == 'invalid-credential') {
+      return 'Wrong email or password.';
+    }
+    if (code == 'user-disabled') return 'This account has been disabled.';
+    if (code == 'too-many-requests') {
+      return 'Too many tries. Please wait and try again.';
+    }
+    if (code == 'network-request-failed') return 'Needs an internet connection.';
+    return 'Something went wrong. Please try again.';
+  }
 }
