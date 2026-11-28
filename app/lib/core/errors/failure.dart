@@ -1,7 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-/// Error type repositories return instead of throwing raw exceptions.
-class Failure extends Equatable {
+/// Error type repositories throw instead of raw Firebase exceptions.
+/// [message] is safe to show to the user; [code] is the original error code.
+class Failure extends Equatable implements Exception {
   const Failure(this.message, {this.code});
 
   final String message;
@@ -9,4 +10,7 @@ class Failure extends Equatable {
 
   @override
   List<Object?> get props => [message, code];
+
+  @override
+  String toString() => 'Failure($code): $message';
 }

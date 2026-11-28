@@ -1,8 +1,8 @@
 import '../models/category.dart';
 
+/// Reads the user's categories from users/{uid}/categories.
+/// The defaults are written at sign-up (see AuthRepository).
 abstract class CategoryRepository {
-  Stream<List<Category>> watchCategories();
-  Future<void> add(Category category); // FR-09
-  Future<void> rename(String categoryId, String name); // FR-09
-  Future<void> delete(String categoryId); // FR-09
+  /// Live list of the user's categories, sorted by name.
+  Stream<List<Category>> watch();
 }
