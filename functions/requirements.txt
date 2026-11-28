@@ -1,0 +1,6 @@
+firebase-functions
+firebase-admin
+pydantic>=2
+openai
+httpx
+pytest

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+functions/venv/
+.pytest_cache/
+
+# Firebase
+.firebase/
+*-debug.log
+firebase-debug.*.log
+ui-debug.log
+emulator-data/
+
+# Secrets / generated Firebase config
+.env
+!functions/.env
+*.local
+!*.local.example
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+
+# IDE
+.idea/
+.vscode/

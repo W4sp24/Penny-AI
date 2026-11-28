@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // NFR-09: users only read and write their own data.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // NFR-12: AI usage counter is written by the backend only (Admin SDK).
+    match /users/{uid}/aiUsage/{day} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Shared daily exchange rates, written by refresh_fx_rates.
+    match /fxRates/{day} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
