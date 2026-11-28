@@ -5,10 +5,10 @@ import 'package:equatable/equatable.dart';
 class Money extends Equatable {
   const Money(this.amountMinor, this.currency);
 
-  final int amountMinor; // e.g. 18050 = 180.50
-  final String currency; // ISO 4217, e.g. "PHP"
+  final int amountMinor; 
+  final String currency; 
 
-  // TODO: formatting (intl), parsing, add/subtract, fx conversion (FR-08).
+ 
 
   @override
   List<Object?> get props => [amountMinor, currency];
