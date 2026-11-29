@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:intl/intl.dart';
 
@@ -86,6 +87,7 @@ class FirebaseAiRepository implements AiRepository {
       final response = await _functions.httpsCallable(name).call(data);
       return ScanResult.fromMap(Map<String, dynamic>.from(response.data as Map));
     } on FirebaseFunctionsException catch (e) {
+      debugPrint('[AI] $name failed: code=${e.code} message=${e.message} details=${e.details}');
       throw Failure(_messageFor(e.code), code: e.code);
     }
   }

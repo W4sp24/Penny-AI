@@ -5,6 +5,6 @@ void main() {
   testWidgets('app builds and shows the dashboard', (tester) async {
     await tester.pumpWidget(const PennyApp());
     await tester.pumpAndSettle();
-    expect(find.text('Dashboard'), findsWidgets);
+    expect(find.text('Budget'), findsWidgets);
   });
 }

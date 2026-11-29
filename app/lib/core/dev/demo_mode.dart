@@ -29,7 +29,7 @@ import '../../data/repositories/transaction_repository.dart';
 import '../money/money.dart';
 
 /// TEMPORARY-DEMO-MODE: true = fake data, no sign-in, no internet.
-const kDemoMode = true;
+const kDemoMode = false;
 
 const _demoUser = AppUser(
   uid: 'demo-user',

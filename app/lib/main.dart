@@ -21,7 +21,8 @@ Future<void> main() async {
   // replace these placeholder options with DefaultFirebaseOptions.currentPlatform.
   await Firebase.initializeApp(
     options: const FirebaseOptions(
-      apiKey: 'demo-api-key',
+      // Fake, but must look like a real key (A + 38 chars) or Functions fails on Android.
+      apiKey: 'AIzaSyDemoKeyForEmulatorOnly00000000000',
       appId: '1:000000000000:android:0000000000000000',
       messagingSenderId: '000000000000',
       projectId: 'demo-penny-ai',
