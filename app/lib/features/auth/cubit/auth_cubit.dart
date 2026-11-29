@@ -23,8 +23,11 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signIn(String email, String password) =>
       _submit(email, password, _repository.signInWithEmail);
 
-  Future<void> signUp(String email, String password) =>
-      _submit(email, password, _repository.signUpWithEmail);
+  Future<void> signUp(String email, String password, String name) => _submit(
+        email,
+        password,
+        (e, p) => _repository.signUpWithEmail(e, p, name.trim()),
+      );
 
   Future<void> signOut() => _repository.signOut();
 

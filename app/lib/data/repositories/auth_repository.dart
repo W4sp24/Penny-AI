@@ -7,7 +7,7 @@ abstract class AuthRepository {
   Stream<AppUser?> get user;
 
   /// Creates the account, the users/{uid} profile and the default categories.
-  Future<void> signUpWithEmail(String email, String password);
+  Future<void> signUpWithEmail(String email, String password, String name);
 
   Future<void> signInWithEmail(String email, String password);
 

@@ -54,7 +54,8 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUpWithEmail(String email, String password) async {
+  Future<void> signUpWithEmail(
+      String email, String password, String name) async {
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
         email: email,
@@ -65,7 +66,9 @@ class FirebaseAuthRepository implements AuthRepository {
       final batch = _firestore.batch();
       final userDoc = _userDoc(uid);
 
-      final profile = AppUser(uid: uid, email: email, baseCurrency: 'PHP').toMap();
+      final profile = AppUser(
+              uid: uid, email: email, displayName: name, baseCurrency: 'PHP')
+          .toMap();
       profile['createdAt'] = FieldValue.serverTimestamp();
       batch.set(userDoc, profile);
 
