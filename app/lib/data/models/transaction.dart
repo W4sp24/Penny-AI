@@ -37,22 +37,17 @@ class Transaction extends Equatable {
   final TransactionSource source;
   final String? receiptPath; // Storage path receipts/{uid}/{txnId}.jpg
 
-  /// Builds a Transaction from a Firestore document.
-  /// [baseCurrency] comes from the user's profile: the document stores only
-  /// `baseAmountMinor`, not the base currency itself.
+
   factory Transaction.fromMap(
     Map<String, dynamic> map,
     String id, {
     required String baseCurrency,
   }) {
-    // Firestore stores two plain fields; we rebuild one Money from them.
     final amount = Money(map['amountMinor'] as int, map['currency'] as String);
     final baseAmount = Money(map['baseAmountMinor'] as int, baseCurrency);
 
-    // Firestore stores dates as a Timestamp, so convert it back to a DateTime.
     final timestamp = map['date'] as Timestamp;
 
-    // Optional text fields may be missing, so fall back to an empty string.
     final merchant = map['merchant'] ?? '';
     final note = map['note'] ?? '';
 
@@ -102,8 +97,6 @@ class Transaction extends Equatable {
     return 'manual';
   }
 
-  // Equatable compares these fields, so two Transactions with the same
-  // values are equal. Add any new field here too.
   @override
   List<Object?> get props => [
         id, type, amount, baseAmount, fxRate, fxDate, categoryId,
