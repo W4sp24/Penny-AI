@@ -5,9 +5,17 @@ import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/config/emulator_config.dart';
+import 'core/dev/demo_mode.dart'; // TEMPORARY-DEMO-MODE
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // TEMPORARY-DEMO-MODE: skip Firebase completely while demo mode is on.
+  // See core/dev/demo_mode.dart. Remove this `if` with demo mode.
+  if (kDemoMode) {
+    runApp(const PennyApp());
+    return;
+  }
 
   // TODO: run `flutterfire configure` once the Firebase project exists and
   // replace these placeholder options with DefaultFirebaseOptions.currentPlatform.
