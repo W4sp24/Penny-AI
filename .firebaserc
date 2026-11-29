@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "demo-penny-ai"
-  }
+    "default": "pennyai-39ea6"
+  },
+  "targets": {},
+  "etags": {}
 }

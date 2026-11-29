@@ -10,6 +10,10 @@ class EmulatorConfig {
 
   static const functionsRegion = 'asia-southeast1';
 
+  /// Off by default (real Firebase). Turn on with
+  /// `flutter run --dart-define=USE_EMULATORS=true`.
+  static const enabled = bool.fromEnvironment('USE_EMULATORS');
+
   /// The Android emulator reaches the host machine through 10.0.2.2.
   static String get host =>
       defaultTargetPlatform == TargetPlatform.android ? '10.0.2.2' : 'localhost';
