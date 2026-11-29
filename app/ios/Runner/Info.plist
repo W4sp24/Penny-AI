@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Penny AI uses the camera to scan your receipts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Penny AI reads receipt photos you pick from your library.</string>
 </dict>
 </plist>

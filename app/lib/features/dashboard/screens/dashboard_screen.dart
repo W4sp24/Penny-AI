@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/temp_screen_links.dart';
+
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
@@ -8,7 +10,13 @@ class DashboardScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Dashboard')),
       // TODO(FR-20, FR-21): monthly totals, category chart, budget alerts
-      body: const Center(child: Text('Dashboard')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          // TEMPORARY: buttons to open screens 4–6. Safe to delete.
+          TempScreenLinks(),
+        ],
+      ),
     );
   }
 }
