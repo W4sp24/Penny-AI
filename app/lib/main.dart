@@ -17,7 +17,7 @@ Future<void> main() async {
     return;
   }
 
-  // TODO: run `flutterfire configure` once the Firebase project exists and
+
   // replace these placeholder options with DefaultFirebaseOptions.currentPlatform.
   await Firebase.initializeApp(
     options: const FirebaseOptions(
@@ -29,7 +29,6 @@ Future<void> main() async {
     ),
   );
 
-  // NFR-07: keep Firestore offline persistence on.
   FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true);
 
   if (kDebugMode) {
