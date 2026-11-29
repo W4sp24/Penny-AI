@@ -29,7 +29,7 @@ import '../../data/repositories/transaction_repository.dart';
 import '../money/money.dart';
 
 /// TEMPORARY-DEMO-MODE: true = fake data, no sign-in, no internet.
-const kDemoMode = true;
+const kDemoMode = false;
 
 const _demoUser = AppUser(
   uid: 'demo-user',
@@ -61,8 +61,11 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUpWithEmail(String email, String password) =>
-      signInWithEmail(email, password);
+  Future<void> signUpWithEmail(String email, String password, String name) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    _set(AppUser(
+        uid: 'demo-user', email: email, displayName: name, baseCurrency: 'PHP'));
+  }
 
   @override
   Future<void> signOut() async => _set(null);

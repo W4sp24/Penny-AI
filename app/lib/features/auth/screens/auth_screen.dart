@@ -86,12 +86,10 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     setState(() => _hideBlocError = false);
 
-    // The Name field is collected but not saved yet: the repository's
-    // signUpWithEmail only takes email and password.
     final email = _email.text.trim();
     final password = _password.text;
     if (_isSignUp) {
-      cubit.signUp(email, password);
+      cubit.signUp(email, password, _name.text.trim());
     } else {
       cubit.signIn(email, password);
     }
