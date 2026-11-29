@@ -18,10 +18,8 @@ class AppUser extends Equatable {
   final bool budgetAlerts; // settings.budgetAlerts
   final String locale; // settings.locale
 
-  /// The uid is the document id, so it is not part of the map.
-  /// `createdAt` is set by the repository with the server clock.
+
   factory AppUser.fromMap(Map<String, dynamic> map, String uid) {
-    // The settings are stored as a nested map; use an empty one if missing.
     final Map<String, dynamic> settings = map['settings'] ?? {};
 
     return AppUser(

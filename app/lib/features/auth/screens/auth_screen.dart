@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../shared-screen-components/shared_components.dart';
-import '../bloc/auth_bloc.dart';
+import '../cubit/auth_cubit.dart';
 
 /// Screen 1: Sign up / Log in on one screen (v4 "Sign up or log in").
-/// It only sends events to AuthBloc. When the sign-in works, the Dashboard
+/// It only calls methods on AuthCubit. When the sign-in works, the Dashboard
 /// screen's gate sees the new status and shows the app.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -30,7 +30,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _emailError;
   String? _passwordError;
 
-  /// Hides AuthBloc's last error after switching between Sign up and Log in.
+  /// Hides AuthCubit's last error after switching between Sign up and Log in.
   bool _hideBlocError = false;
 
   @override
@@ -79,21 +79,22 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _submit() {
     FocusScope.of(context).unfocus();
-    final bloc = context.read<AuthBloc>();
-    if (bloc.state.isSubmitting || !_validate()) return;
+    final cubit = context.read<AuthCubit>();
+    final current = cubit.state;
+    if ((current is Unauthenticated && current.isLoading) || !_validate()) {
+      return;
+    }
     setState(() => _hideBlocError = false);
 
+    // The Name field is collected but not saved yet: the repository's
+    // signUpWithEmail only takes email and password.
     final email = _email.text.trim();
     final password = _password.text;
-    bloc.add(
-      _isSignUp
-          ? AuthSignUpRequested(
-              name: _name.text.trim(),
-              email: email,
-              password: password,
-            )
-          : AuthSignInRequested(email: email, password: password),
-    );
+    if (_isSignUp) {
+      cubit.signUp(email, password);
+    } else {
+      cubit.signIn(email, password);
+    }
   }
 
   @override
@@ -102,9 +103,12 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: BlocBuilder<AuthBloc, AuthState>(
+        child: BlocBuilder<AuthCubit, AuthState>(
           builder: (context, auth) {
-            final error = _hideBlocError ? null : auth.errorMessage;
+            final isLoading = auth is Unauthenticated && auth.isLoading;
+            final error = _hideBlocError || auth is! Unauthenticated
+                ? null
+                : auth.error;
             return ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(16, top + 32, 16, 34),
@@ -159,7 +163,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: AppSpacing.xxl),
                 PennyButton(
                   label: _isSignUp ? 'Create account' : 'Log in',
-                  loading: auth.isSubmitting,
+                  loading: isLoading,
                   loadingLabel: _isSignUp ? 'Creating account…' : 'Logging in…',
                   onPressed: _submit,
                 ),

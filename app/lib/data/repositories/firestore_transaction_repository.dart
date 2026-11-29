@@ -82,11 +82,9 @@ class FirestoreTransactionRepository implements TransactionRepository {
       try {
         await _storage.ref(path).delete();
       } on FirebaseException {
-        // The photo may already be gone; the transaction is deleted anyway.
       }
     }
   }
 
-  // Does nothing with the error. See the note above the write methods.
   static void _ignoreError(Object error) {}
 }

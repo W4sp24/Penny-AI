@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/app_user.dart';
 import '../../../data/models/transaction.dart';
-import '../../auth/bloc/auth_bloc.dart';
+import '../../auth/cubit/auth_cubit.dart';
 import '../../categories/categories_cubit.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../bloc/dashboard_bloc.dart';
@@ -35,7 +35,7 @@ class HomeTab extends StatelessWidget {
       destructive: true,
     );
     if (ok && context.mounted) {
-      context.read<AuthBloc>().add(const AuthSignOutRequested());
+      context.read<AuthCubit>().signOut();
     }
   }
 

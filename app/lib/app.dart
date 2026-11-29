@@ -13,7 +13,7 @@ import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/firestore_category_repository.dart';
 import 'data/repositories/firestore_transaction_repository.dart';
 import 'data/repositories/transaction_repository.dart';
-import 'features/auth/bloc/auth_bloc.dart';
+import 'features/auth/cubit/auth_cubit.dart';
 
 class PennyApp extends StatelessWidget {
   const PennyApp({super.key});
@@ -52,10 +52,9 @@ class PennyApp extends StatelessWidget {
         ),
       ],
       // Above MaterialApp.router so every route, and later the router's
-      // redirect, reads the same AuthBloc.
-      child: BlocProvider<AuthBloc>(
-        create: (context) =>
-            AuthBloc(context.read<AuthRepository>())..add(const AuthStarted()),
+      // redirect, reads the same AuthCubit.
+      child: BlocProvider<AuthCubit>(
+        create: (context) => AuthCubit(context.read<AuthRepository>()),
         child: MaterialApp.router(
           title: 'Penny AI',
           debugShowCheckedModeBanner: false,

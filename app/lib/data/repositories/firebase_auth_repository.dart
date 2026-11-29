@@ -61,12 +61,10 @@ class FirebaseAuthRepository implements AuthRepository {
         password: password,
       );
       final uid = cred.user!.uid;
-
   
       final batch = _firestore.batch();
       final userDoc = _userDoc(uid);
 
-    
       final profile = AppUser(uid: uid, email: email, baseCurrency: 'PHP').toMap();
       profile['createdAt'] = FieldValue.serverTimestamp();
       batch.set(userDoc, profile);
