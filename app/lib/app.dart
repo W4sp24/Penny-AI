@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/config/app_config.dart';
+import 'core/dev/demo_mode.dart'; // TEMPORARY-DEMO-MODE
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/ai_repository.dart';
@@ -12,6 +13,7 @@ import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/firestore_category_repository.dart';
 import 'data/repositories/firestore_transaction_repository.dart';
 import 'data/repositories/transaction_repository.dart';
+import 'features/auth/bloc/auth_bloc.dart';
 
 class PennyApp extends StatelessWidget {
   const PennyApp({super.key});
@@ -21,28 +23,45 @@ class PennyApp extends StatelessWidget {
     // The four repositories, shared by every screen. A BLoC gets one with
     // context.read<TransactionRepository>() and so on. Each is created the
     // first time something reads it.
+    //
+    // TEMPORARY-DEMO-MODE: while kDemoMode is true, each repository below is
+    // swapped for an in-memory fake (see core/dev/demo_mode.dart), so the
+    // app runs without Firebase, internet or a sign-in. Set it to false
+    // before the real build.
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>(
-          create: (_) => FirebaseAuthRepository(),
+          create: (_) =>
+              kDemoMode ? DemoAuthRepository() : FirebaseAuthRepository(),
         ),
         RepositoryProvider<TransactionRepository>(
-          create: (_) => FirestoreTransactionRepository(
-            baseCurrency: AppConfig.baseCurrency,
-          ),
+          create: (_) => kDemoMode
+              ? DemoTransactionRepository()
+              : FirestoreTransactionRepository(
+                  baseCurrency: AppConfig.baseCurrency,
+                ),
         ),
         RepositoryProvider<CategoryRepository>(
-          create: (_) => FirestoreCategoryRepository(),
+          create: (_) => kDemoMode
+              ? DemoCategoryRepository()
+              : FirestoreCategoryRepository(),
         ),
         RepositoryProvider<AiRepository>(
-          create: (_) => FirebaseAiRepository(),
+          create: (_) =>
+              kDemoMode ? DemoAiRepository() : FirebaseAiRepository(),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'Penny AI',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        routerConfig: appRouter,
+      // Above MaterialApp.router so every route, and later the router's
+      // redirect, reads the same AuthBloc.
+      child: BlocProvider<AuthBloc>(
+        create: (context) =>
+            AuthBloc(context.read<AuthRepository>())..add(const AuthStarted()),
+        child: MaterialApp.router(
+          title: 'Penny AI',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          routerConfig: appRouter,
+        ),
       ),
     );
   }

@@ -3,26 +3,27 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 
-/// The bottom tab bar (v4 "TabBar"), cut down to our two tabs:
-/// 0 = Budget (Dashboard), 1 = History. Scan lives in the nav bar and on
-/// the Dashboard's "Scan a receipt" button instead.
+/// The bottom tab bar (v4 "TabBar"): Budget, Scan, Add and History.
 ///
-/// Use it as `Scaffold(bottomNavigationBar: PennyTabBar(...))`, or inside
-/// a go_router ShellRoute.
+/// Budget and History are real tabs: [currentIndex] is 0 for Budget and
+/// 1 for History, and [onTap] gets that same number back.
+/// Scan and Add are shortcuts: they open their screen on top
+/// ([onScan], [onAdd]) and never show as selected.
+/// Login and Review have no tab: Login shows when signed out, and Review
+/// opens after a photo is taken in Scan.
 class PennyTabBar extends StatelessWidget {
   const PennyTabBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    required this.onScan,
+    required this.onAdd,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
-
-  static const _tabs = [
-    (label: 'Budget', icon: Icons.account_balance_wallet_outlined),
-    (label: 'History', icon: Icons.history_rounded),
-  ];
+  final VoidCallback onScan;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -37,35 +38,43 @@ class PennyTabBar extends StatelessWidget {
         height: 49,
         child: Row(
           children: [
-            for (var i = 0; i < _tabs.length; i++)
-              Expanded(child: _tab(i)),
+            _item('Budget', Icons.account_balance_wallet_outlined,
+                selected: currentIndex == 0, onTap: () => onTap(0)),
+            _item('Scan', Icons.document_scanner_outlined,
+                selected: false, onTap: onScan),
+            _item('Add', Icons.add_circle_outline_rounded,
+                selected: false, onTap: onAdd),
+            _item('History', Icons.history_rounded,
+                selected: currentIndex == 1, onTap: () => onTap(1)),
           ],
         ),
       ),
     );
   }
 
-  Widget _tab(int i) {
-    final on = i == currentIndex;
-    final color = on ? AppColors.link : AppColors.inkTertiary;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: InkResponse(
-        onTap: () => onTap(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(_tabs[i].icon, color: color, size: 26),
-            const SizedBox(height: 2),
-            Text(
-              _tabs[i].label,
-              style: AppText.caption2.copyWith(
-                color: color,
-                fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+  Widget _item(String label, IconData icon,
+      {required bool selected, required VoidCallback onTap}) {
+    final color = selected ? AppColors.link : AppColors.inkTertiary;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkResponse(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 26),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: AppText.caption2.copyWith(
+                  color: color,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
