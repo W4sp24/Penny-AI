@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// The soft mint-to-pale wash behind the tab screens (Dashboard, History).
+/// The soft mint-to-pale wash behind the tab screens (Budget, History).
 /// Other screens just use the plain background color from the theme.
 class MintBackground extends StatelessWidget {
   const MintBackground({super.key, required this.child});
@@ -17,7 +17,7 @@ class MintBackground extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [AppColors.washTop, AppColors.washMid, AppColors.background],
-          stops: [0.0, 0.19, 0.5],
+          stops: [0.0, 0.18, 0.48],
         ),
       ),
       child: child,

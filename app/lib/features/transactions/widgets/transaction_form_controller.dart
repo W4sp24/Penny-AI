@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../../../data/models/scan_result.dart';
 import '../../../data/models/transaction.dart';
@@ -34,6 +34,13 @@ class TransactionFormController extends ChangeNotifier {
   /// How the transaction was made: typed, scanned, or from a quick-add
   /// sentence. Saved on the transaction (FR-17).
   TransactionSource source = TransactionSource.manual;
+
+  /// How many times Penny has filled the form; [TransactionFields] replays
+  /// its entrance when this goes up.
+  int fills = 0;
+
+  /// The category Penny picked last, for the "Penny suggests" note.
+  String? suggestedCategoryId;
 
   /// The amount in centavos, or null if the text is empty or not a number.
   int? get amountMinor {
@@ -71,7 +78,26 @@ class TransactionFormController extends ChangeNotifier {
     if (result.total != null) amount.text = amountTextFor(result.total!.minor);
     if (result.merchant != null) merchant.text = result.merchant!;
     if (result.date != null) date = result.date!;
-    if (result.categoryId != null) categoryId = result.categoryId;
+    if (result.categoryId != null) {
+      categoryId = suggestedCategoryId = result.categoryId;
+    }
+    fills++;
+    notifyListeners();
+  }
+
+  /// Applies a "Tell Penny to change something" sentence on top of a scan.
+  /// Penny answers "today" when no date was mentioned, so that date is
+  /// ignored and the receipt's own date stays. The source stays too.
+  void applyCorrection(ScanResult result) {
+    final keptDate = date;
+    final keptType = type;
+    applyResult(result);
+    final answered = result.date;
+    if (answered != null && DateUtils.isSameDay(answered, DateTime.now())) {
+      date = keptDate;
+    }
+    // Categories differ between expense and income.
+    if (type != keptType && result.categoryId == null) categoryId = null;
     notifyListeners();
   }
 

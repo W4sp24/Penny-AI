@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
+
 /// Fades its child in while sliding it up a little, once, when it first
 /// appears. Give neighbours increasing [delay]s for a staggered entrance.
 class FadeSlideIn extends StatefulWidget {
@@ -7,7 +9,7 @@ class FadeSlideIn extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.offset = 16,
+    this.offset = 10,
   });
 
   final Widget child;
@@ -24,19 +26,26 @@ class _FadeSlideInState extends State<FadeSlideIn>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 380),
+    duration: widget.delay + AppMotion.small,
   );
+  // The delay is the first, still part of the animation.
   late final _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: Interval(
+      widget.delay.inMilliseconds / _controller.duration!.inMilliseconds,
+      1,
+      curve: AppMotion.standard,
+    ),
   );
 
   @override
-  void initState() {
-    super.initState();
-    Future<void>.delayed(widget.delay, () {
-      if (mounted) _controller.forward();
-    });
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isCompleted) {
+      _controller.forward();
+    }
   }
 
   @override
@@ -48,12 +57,12 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _curve,
-      child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: _curve.value,
-        child: Transform.translate(
+    return FadeTransition(
+      opacity: _curve,
+      child: AnimatedBuilder(
+        animation: _curve,
+        child: widget.child,
+        builder: (context, child) => Transform.translate(
           offset: Offset(0, widget.offset * (1 - _curve.value)),
           child: child,
         ),

@@ -13,6 +13,8 @@ import '../../../data/repositories/ai_repository.dart';
 import '../../../data/repositories/category_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
 import '../../categories/categories_cubit.dart';
+import '../../quick_add/bloc/quick_add_bloc.dart';
+import '../../quick_add/widgets/quick_add_bar.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../../transactions/bloc/transactions_bloc.dart';
 import '../../transactions/widgets/transaction_fields.dart';
@@ -20,10 +22,11 @@ import '../../transactions/widgets/transaction_form_controller.dart';
 import '../bloc/scan_bloc.dart';
 import '../receipt_capture.dart';
 import '../widgets/reading_overlay.dart';
-import '../widgets/receipt_preview.dart';
+import '../widgets/receipt_card.dart';
 
-/// Screen 6: Review. Shows the receipt photo, then the fields Penny filled
-/// in, so the person can check them before saving (FR-12, FR-13, FR-17).
+/// Screen 6: the Add sheet after a scan. Shows the receipt, then the fields
+/// Penny filled in, so the person can check them before saving (FR-12,
+/// FR-13, FR-17).
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.photo});
 
@@ -50,6 +53,12 @@ class ReviewScreen extends StatelessWidget {
             baseCurrency: AppConfig.baseCurrency,
           ),
         ),
+        BlocProvider(
+          create: (context) => QuickAddBloc(
+            aiRepository: context.read<AiRepository>(),
+            baseCurrency: AppConfig.baseCurrency,
+          ),
+        ),
       ],
       child: _ReviewView(photo: photo),
     );
@@ -72,6 +81,14 @@ class _ReviewViewState extends State<_ReviewView> {
   void dispose() {
     _form.dispose();
     super.dispose();
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
   }
 
   void _save(ScanState scan) {
@@ -120,31 +137,44 @@ class _ReviewViewState extends State<_ReviewView> {
   @override
   Widget build(BuildContext context) {
     final categories = context.watch<CategoriesCubit>();
+    final saving = context.watch<TransactionBloc>().state is TransactionSaving;
     return MultiBlocListener(
       listeners: [
         BlocListener<ScanBloc, ScanState>(
           // Fill the form once, when Penny's answer arrives.
           listener: (context, state) {
-            if (state is ScanSuccess) _form.applyResult(state.result);
+            if (state is ScanSuccess) {
+              Feels.success();
+              _form.applyResult(state.result);
+            } else if (state is ScanFailure) {
+              Feels.error();
+            }
           },
         ),
         BlocListener<TransactionBloc, TransactionState>(listener: _onSaveState),
       ],
       child: BlocBuilder<ScanBloc, ScanState>(
         builder: (context, scan) {
+          final reading = scan is ScanInProgress || scan is ScanInitial;
           return Scaffold(
-            backgroundColor: AppColors.cameraPanel,
-            body: Stack(
-              children: [
-                Column(
-                  children: [
-                    ReceiptPreview(photo: widget.photo),
-                    Expanded(child: _sheet(context, scan, categories)),
-                  ],
-                ),
-                if (scan is ScanInProgress || scan is ScanInitial)
-                  const Positioned.fill(child: ReadingOverlay()),
-              ],
+            body: GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ListenableBuilder(
+                    listenable: _form,
+                    builder: (context, _) =>
+                        _content(context, scan, categories, saving),
+                  ),
+                  AnimatedSwitcher(
+                    duration: AppMotion.of(context, AppMotion.small),
+                    child: reading
+                        ? ReadingOverlay(photo: widget.photo)
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -152,50 +182,68 @@ class _ReviewViewState extends State<_ReviewView> {
     );
   }
 
-  /// The grouped panel that slides over the bottom of the photo.
-  Widget _sheet(
-      BuildContext context, ScanState scan, CategoriesCubit categories) {
-    final suggested = scan is ScanSuccess
-        ? categories.byId(scan.result.categoryId)
-        : null;
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
-      ),
-      child: ListenableBuilder(
-        listenable: _form,
-        builder: (context, _) {
-          final saving =
-              context.watch<TransactionBloc>().state is TransactionSaving;
-          return Column(
-            children: [
-              _SheetHeader(
-                  onRetake: () => captureReceipt(context, replace: true)),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  children: [
-                    _status(scan),
-                    const SizedBox(height: AppSpacing.lg),
-                    TransactionFields(
-                      controller: _form,
-                      categories: categories.state,
-                      amountLabel: 'Total',
-                      categoryHint: _categoryHint(suggested?.id, suggested?.name),
-                    ),
-                  ],
+  Widget _content(
+    BuildContext context,
+    ScanState scan,
+    CategoriesCubit categories,
+    bool saving,
+  ) {
+    final suggested = categories.byId(_form.suggestedCategoryId);
+    return Stack(
+      children: [
+        Column(
+          children: [
+            SheetHeader(title: 'New transaction', onClose: _close),
+            Expanded(
+              child: ListView(
+                primary: true, // shares the drag with the sheet
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                // Room for the save bar below.
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  110 + MediaQuery.paddingOf(context).bottom,
                 ),
+                children: [
+                  ReceiptCard(
+                    photo: widget.photo,
+                    wasRead: scan is ScanSuccess,
+                    onRetake: () => captureReceipt(context, replace: true),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  ..._warning(scan),
+                  QuickAddBar(
+                    correction: true,
+                    onResult: _form.applyCorrection,
+                  ),
+                  const SizedBox(height: 18),
+                  TransactionFields(
+                    controller: _form,
+                    categories: categories.state,
+                    amountLabel: 'Total',
+                    categoryHint: _categoryHint(suggested?.id, suggested?.name),
+                  ),
+                ],
               ),
-              _SaveBar(
-                label: _saveLabel(categories),
-                loading: saving,
-                onSave: _form.isComplete ? () => _save(scan) : null,
-              ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: FrostedBar(
+            child: PennyButton(
+              label: _saveLabel(categories),
+              loading: saving,
+              loadingLabel: 'Saving…',
+              onPressed: _form.isComplete ? () => _save(scan) : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -208,103 +256,24 @@ class _ReviewViewState extends State<_ReviewView> {
     return 'You chose this';
   }
 
-  /// What Penny managed to read, as a banner above the fields.
-  Widget _status(ScanState scan) {
+  /// A banner when the read failed or Penny wasn't sure.
+  List<Widget> _warning(ScanState scan) {
+    final PennyBanner banner;
     if (scan is ScanFailure) {
-      return PennyBanner(
+      banner = PennyBanner(
         tone: BannerTone.error,
         title: "Penny couldn't read this one",
         body: '${scan.message} You can still type the details in below.',
       );
-    }
-    if (scan is ScanSuccess && scan.result.isLowConfidence) {
-      return const PennyBanner(
+    } else if (scan is ScanSuccess && scan.result.isLowConfidence) {
+      banner = const PennyBanner(
         tone: BannerTone.warning,
         title: "Penny wasn't sure about this one",
         body: 'Check the total, store and date before saving.',
       );
+    } else {
+      return const [];
     }
-    return const PennyBanner(
-      tone: BannerTone.penny,
-      title: 'Penny read your receipt',
-      body: 'Check the details, then save.',
-    );
-  }
-}
-
-/// The drag handle and "Retake · Check receipt" row (v4 "Sheet" header).
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({required this.onRetake});
-
-  final VoidCallback onRetake;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 5),
-        Container(
-          width: 36,
-          height: 5,
-          decoration: BoxDecoration(
-            color: const Color(0xFFC4CBD5),
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        SizedBox(
-          height: 56,
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: onRetake,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.link,
-                      textStyle: AppText.body,
-                    ),
-                    child: const Text('Retake'),
-                  ),
-                ),
-              ),
-              Text('Check receipt', style: AppText.headline),
-              const Expanded(child: SizedBox()),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The frosted bar at the bottom with the one primary button.
-class _SaveBar extends StatelessWidget {
-  const _SaveBar({
-    required this.label,
-    required this.loading,
-    required this.onSave,
-  });
-
-  final String label;
-  final bool loading;
-  final VoidCallback? onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-          16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
-      decoration: const BoxDecoration(
-        color: Color(0xD1F4FBF7),
-        border: Border(top: BorderSide(color: AppColors.separator)),
-      ),
-      child: PennyButton(
-        label: label,
-        loading: loading,
-        loadingLabel: 'Saving…',
-        onPressed: onSave,
-      ),
-    );
+    return [banner, const SizedBox(height: AppSpacing.md)];
   }
 }

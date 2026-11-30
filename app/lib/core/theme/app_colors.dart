@@ -10,11 +10,16 @@ class AppColors {
   static const surface = Color(0xFFFFFFFF); // cards, fields, sheets
   static const fill = Color(0xFFEEF2F6); // tracks, pressed rows
   static const separator = Color(0xFFD9DEE5); // field borders
-  static const hairline = Color(0xFFE3E8EF); // lines between rows
+  static const hairline = Color(0xFFE3E8EF); // pale edges and meters
+
+  static const rowLine = Color(0x293C4650); // 0.5px line between rows
+  static const track = Color(0x24767680); // segmented and search tracks
+  static const frost = Color(0xC7EEF6F1); // blurred bars
+  static const frostLine = Color(0x333C5046);
 
   // The mint wash at the top of the tab screens (Dashboard, History).
-  static const washTop = Color(0xFFB5F2D1);
-  static const washMid = Color(0xFFD3F7E3);
+  static const washTop = Color(0xFFBDF3D6);
+  static const washMid = Color(0xFFD9F8E7);
 
   // Text
   static const ink = Color(0xFF0B1F17); // main text and amounts
@@ -26,12 +31,25 @@ class AppColors {
   static const greenPressed = Color(0xFF00A86B);
   static const greenLight = Color(0xFF14D38B); // top of the button gradient
   static const greenDark = Color(0xFF00B874); // bottom of the button gradient
+  static const buttonGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [greenLight, greenDark],
+  );
+  static const addTop = Color(0xFF2BE3A0); // top of the Add button
   static const link = Color(0xFF067647); // text buttons, active tab
   static const greenSoft = Color(0xFFDCFAE6); // secondary buttons, chips
   static const greenSoftText = Color(0xFF05603A);
   static const meterOk = Color(0xFF079455);
 
   // Penny (the AI)
+  static const pennyLight = Color(0xFF8566FF); // top of the Penny gradient
+  static const pennyEdge = Color(0x476D4AFF);
+  static const pennyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [pennyLight, penny],
+  );
   static const penny = Color(0xFF6D4AFF);
   static const pennyText = Color(0xFF5925DC);
   static const pennySoft = Color(0xFFF1EDFF);

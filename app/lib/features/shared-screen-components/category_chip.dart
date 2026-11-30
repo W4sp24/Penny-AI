@@ -6,8 +6,7 @@ import '../../core/theme/app_text.dart';
 import '../../data/models/category.dart';
 import 'icon_tile.dart';
 
-/// The v4 pill chip. Used as a category picker (form, Review) and as a
-/// filter (History). Selected chips turn soft green with a check mark.
+/// The pill chip used as a filter in History. Selected chips turn soft green with a check mark.
 class CategoryChip extends StatelessWidget {
   const CategoryChip({
     super.key,
@@ -51,11 +50,11 @@ class CategoryChip extends StatelessWidget {
     } else if (selected) {
       background = AppColors.greenSoft;
       foreground = AppColors.greenSoftText;
-      border = const BorderSide(color: AppColors.meterOk, width: 2);
+      border = const BorderSide(color: AppColors.meterOk, width: 1.5);
     } else {
-      background = AppColors.surface;
+      background = AppColors.surface.withValues(alpha: 0.8);
       foreground = AppColors.ink;
-      border = const BorderSide(color: AppColors.hairline);
+      border = const BorderSide(color: Color(0x1A101828), width: 0.5);
     }
 
     return Semantics(

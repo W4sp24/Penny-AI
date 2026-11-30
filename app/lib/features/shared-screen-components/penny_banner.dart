@@ -39,7 +39,7 @@ class PennyBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: look.background,
-          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderRadius: BorderRadius.circular(AppRadius.button),
           border: Border.all(color: look.edge),
         ),
         child: Row(

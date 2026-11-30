@@ -7,8 +7,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../bloc/dashboard_bloc.dart';
 
-/// The green card at the top of the Dashboard (v4 "BudgetCard", without a
-/// budget): the month's Spent, Income or Net, picked with the toggle.
+/// The green card at the top of Budget: the month's Spent, Income or Net,
+/// picked with the toggle.
 class HeroCard extends StatefulWidget {
   const HeroCard({super.key, required this.state, required this.topCategory});
 
@@ -42,38 +42,48 @@ class _HeroCardState extends State<HeroCard> {
 
     return _GreenCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: AppText.subheadline.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: AppSpacing.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _money(minor),
-              style: AppText.largeTitle.copyWith(fontFeatures: AppText.tabular),
-            ),
+          Text(
+            label,
+            style: AppText.subheadline.copyWith(fontWeight: FontWeight.w600),
           ),
+          const SizedBox(height: 6),
+          RollingAmount(
+            text: _money(minor),
+            style: AppText.heroAmount,
+            smallSize: 24,
+          ),
+          const SizedBox(height: 2),
           Text(
             count == 1 ? '1 transaction' : '$count transactions',
-            style: AppText.subheadline,
+            style: AppText.subheadline.copyWith(color: const Color(0xCC0B1F17)),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(AppRadius.medium),
+              color: Colors.white.withValues(alpha: 0.34),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.55),
+                width: 0.5,
+              ),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.auto_awesome_rounded, size: 20, color: AppColors.ink),
-                const SizedBox(width: AppSpacing.sm),
+                const Icon(
+                  Icons.auto_awesome_outlined,
+                  size: 18,
+                  color: AppColors.ink,
+                ),
+                const SizedBox(width: 10),
                 Expanded(child: Text(_note(state), style: AppText.subheadline)),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: 18),
           SegmentedToggle(
             options: const ['Spent', 'Income', 'Net'],
             selectedIndex: _view,
@@ -115,20 +125,22 @@ class HeroCardLoading extends StatelessWidget {
     return Semantics(
       label: 'Loading this month',
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         decoration: BoxDecoration(
           color: const Color(0xFFA6F4C5),
-          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             bar(120, 16),
             const SizedBox(height: AppSpacing.md),
-            bar(180, 36),
+            bar(200, 44),
             const SizedBox(height: AppSpacing.md),
-            bar(200, 16),
-            const SizedBox(height: AppSpacing.xxl),
+            bar(110, 16),
+            const SizedBox(height: 18),
+            bar(double.infinity, 44),
+            const SizedBox(height: 18),
             bar(double.infinity, 44),
           ],
         ),
@@ -145,21 +157,50 @@ class _GreenCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF19D48C), AppColors.green, AppColors.greenPressed],
-          stops: [0, 0.45, 1],
+          colors: [Color(0xFF1FD893), AppColors.green, AppColors.greenPressed],
+          stops: [0, 0.48, 1],
         ),
         boxShadow: const [
-          BoxShadow(color: Color(0x4700965F), offset: Offset(0, 12), blurRadius: 28),
-          BoxShadow(color: Color(0x2E00965F), offset: Offset(0, 2), blurRadius: 6),
+          BoxShadow(
+            color: Color(0x4200965F),
+            offset: Offset(0, 18),
+            blurRadius: 36,
+          ),
+          BoxShadow(
+            color: Color(0x2900965F),
+            offset: Offset(0, 2),
+            blurRadius: 6,
+          ),
         ],
       ),
-      child: child,
+      child: Stack(
+        children: [
+          // Soft light in the top left corner.
+          Positioned(
+            left: -60,
+            top: -80,
+            width: 280,
+            height: 220,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.34),
+                    Colors.white.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(AppSpacing.xl), child: child),
+        ],
+      ),
     );
   }
 }

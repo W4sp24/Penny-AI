@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_text.dart';
+import '../../core/theme/app_theme.dart';
 
-enum PennyButtonVariant { primary, secondary, text, destructive }
+enum PennyButtonVariant { primary, secondary, plain, text, destructive }
 
 /// The v4 button. One primary (green) button per screen; everything else
 /// is secondary, text or destructive.
@@ -31,7 +29,7 @@ class PennyButton extends StatefulWidget {
   final bool loading;
   final String? loadingLabel;
   final bool expand; // full width
-  final bool large; // 50 tall; false gives the 44-tall "regular" size
+  final bool large; // 54 tall; false gives the 44-tall "regular" size
 
   @override
   State<PennyButton> createState() => _PennyButtonState();
@@ -92,35 +90,28 @@ class _PennyButtonState extends State<PennyButton> {
       ],
     );
 
-    final radius = BorderRadius.circular(AppRadius.medium);
+    final radius = BorderRadius.circular(large ? AppRadius.button : 14);
     final isPrimary = variant == PennyButtonVariant.primary && enabled;
 
     return AnimatedScale(
       scale: _pressed && enabled ? 0.97 : 1,
-      duration: Duration(milliseconds: _pressed ? 80 : 260),
+      duration: AppMotion.of(
+        context,
+        _pressed ? AppMotion.press : AppMotion.small,
+      ),
       curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
       child: SizedBox(
         width: expand ? double.infinity : null,
-        height: large ? 50 : AppSpacing.minTap,
+        height: large ? 54 : AppSpacing.minTap,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: isPrimary ? null : background,
             gradient: isPrimary
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [AppColors.greenLight, AppColors.greenDark],
-                  )
+                ? AppColors.buttonGradient
                 : null,
             borderRadius: radius,
             boxShadow: isPrimary
-                ? const [
-                    BoxShadow(
-                      color: Color(0x4D00A86B),
-                      offset: Offset(0, 6),
-                      blurRadius: 14,
-                    ),
-                  ]
+                ? AppShadows.button
                 : null,
           ),
           child: Material(
@@ -161,6 +152,12 @@ class _PennyButtonState extends State<PennyButton> {
           AppColors.greenSoft,
           AppColors.greenSoftText,
           Color(0xFFBBF3D0),
+        );
+      case PennyButtonVariant.plain: // white, next to a primary button
+        return const _ButtonLook(
+          Color(0xE6FFFFFF),
+          AppColors.greenSoftText,
+          AppColors.fill,
         );
       case PennyButtonVariant.text:
         return const _ButtonLook(

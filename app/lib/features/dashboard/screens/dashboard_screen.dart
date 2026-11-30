@@ -61,8 +61,8 @@ class _Splash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconTile.penny(size: 56),
-            SizedBox(height: AppSpacing.lg),
+            PennyLogo(size: 48),
+            SizedBox(height: AppSpacing.xxl),
             CircularProgressIndicator(color: AppColors.green),
           ],
         ),
@@ -87,18 +87,20 @@ class _FadeIndexedStackState extends State<_FadeIndexedStack>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: AppMotion.small,
     value: 1,
   );
   late final _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: AppMotion.standard,
   );
 
   @override
   void didUpdateWidget(_FadeIndexedStack old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index) _controller.forward(from: 0);
+    if (old.index != widget.index && !AppMotion.reduced(context)) {
+      _controller.forward(from: 0);
+    }
   }
 
   @override
@@ -154,6 +156,7 @@ class _SignedInHomeState extends State<_SignedInHome> {
         ),
       ],
       child: Scaffold(
+        extendBody: true, // content shows through the frosted tab bar
         body: MintBackground(
           child: _FadeIndexedStack(
             index: _tab,

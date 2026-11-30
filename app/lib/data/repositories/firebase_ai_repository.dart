@@ -1,9 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show Uint8List, debugPrint;
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:intl/intl.dart';
 
@@ -53,6 +54,24 @@ class FirebaseAiRepository implements AiRepository {
       throw Failure('Upload failed. Check your connection.', code: e.code);
     }
     return path;
+  }
+
+  @override
+  Future<Uint8List> loadReceipt(String storagePath) async {
+    const failed = Failure('Could not load the photo. Check your connection.');
+    try {
+      // Uploads are capped at 5 MB (storage.rules).
+      final bytes = await _storage
+          .ref(storagePath)
+          .getData(5 * 1024 * 1024)
+          .timeout(const Duration(seconds: 20));
+      if (bytes == null) throw failed;
+      return bytes;
+    } on FirebaseException catch (e) {
+      throw Failure(failed.message, code: e.code);
+    } on TimeoutException {
+      throw failed;
+    }
   }
 
   @override

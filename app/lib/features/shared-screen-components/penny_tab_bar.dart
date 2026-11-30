@@ -1,15 +1,17 @@
+import 'dart:math';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../core/feedback/feels.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text.dart';
+import '../../core/theme/app_theme.dart';
 
 /// The bottom tab bar: Budget, a raised Add button in the middle, History.
+/// The bar is frosted glass with a notch cut out around the Add button.
 ///
 /// Budget and History are real tabs: [currentIndex] is 0 for Budget and
 /// 1 for History, and [onTap] gets that same number back.
-/// Add is the main action. It floats above the bar, pops when tapped and
-/// calls [onAdd], which opens the Add screen (where Scan lives too).
+/// Add calls [onAdd], which opens the Add sheet (where Scan lives too).
 class PennyTabBar extends StatelessWidget {
   const PennyTabBar({
     super.key,
@@ -22,6 +24,10 @@ class PennyTabBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final VoidCallback onAdd;
 
+  /// How far the Add button sticks out above the bar.
+  static const _raise = 27.0;
+  static const _tabsHeight = 49.0;
+
   void _select(int index) {
     if (index != currentIndex) Feels.tap();
     onTap(index);
@@ -29,55 +35,97 @@ class PennyTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      padding: EdgeInsets.only(left: 8, right: 8, bottom: bottom),
-      decoration: const BoxDecoration(
-        color: Color(0xF0F4FBF7), // translucent mint like v4
-        border: Border(top: BorderSide(color: AppColors.separator)),
-      ),
-      child: SizedBox(
-        height: 56,
-        child: Row(
-          children: [
-            _TabItem(
-              label: 'Budget',
-              icon: Icons.account_balance_wallet_outlined,
-              selectedIcon: Icons.account_balance_wallet_rounded,
-              selected: currentIndex == 0,
-              onTap: () => _select(0),
+    final bottom = max(MediaQuery.paddingOf(context).bottom, 12.0);
+    return SizedBox(
+      height: _raise + _tabsHeight + bottom,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned.fill(
+            top: _raise,
+            child: ClipPath(
+              clipper: const _NotchClipper(),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xD1F4FBF7),
+                    border: Border(
+                      top: BorderSide(color: AppColors.frostLine, width: 0.5),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            _AddButton(onTap: onAdd),
-            _TabItem(
-              label: 'History',
-              icon: Icons.history_rounded,
-              selectedIcon: Icons.history_rounded,
-              selected: currentIndex == 1,
-              onTap: () => _select(1),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            top: _raise,
+            height: _tabsHeight,
+            child: Row(
+              children: [
+                _TabItem(
+                  label: 'Budget',
+                  icon: Icons.account_balance_wallet_outlined,
+                  selected: currentIndex == 0,
+                  onTap: () => _select(0),
+                ),
+                const SizedBox(width: 110),
+                _TabItem(
+                  label: 'History',
+                  icon: Icons.history_rounded,
+                  selected: currentIndex == 1,
+                  onTap: () => _select(1),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            top: _raise + 43,
+            child: ExcludeSemantics(
+              child: Text(
+                'Add',
+                style: AppText.caption2.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          _AddButton(onTap: onAdd),
+        ],
       ),
     );
   }
+}
+
+/// The bar's shape: a rectangle with a round bite out of the top middle.
+class _NotchClipper extends CustomClipper<Path> {
+  const _NotchClipper();
+
+  @override
+  Path getClip(Size size) => Path.combine(
+    PathOperation.difference,
+    Path()..addRect(Offset.zero & size),
+    Path()..addOval(
+      Rect.fromCircle(center: Offset(size.width / 2, 5), radius: 39),
+    ),
+  );
+
+  @override
+  bool shouldReclip(_NotchClipper old) => false;
 }
 
 class _TabItem extends StatelessWidget {
   const _TabItem({
     required this.label,
     required this.icon,
-    required this.selectedIcon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final IconData selectedIcon;
   final bool selected;
   final VoidCallback onTap;
-
-  static const _duration = Duration(milliseconds: 260);
 
   @override
   Widget build(BuildContext context) {
@@ -88,47 +136,24 @@ class _TabItem extends StatelessWidget {
         selected: selected,
         label: label,
         excludeSemantics: true,
-        child: InkResponse(
+        child: GestureDetector(
           onTap: onTap,
-          radius: 36,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // A soft pill grows behind the selected icon.
-              AnimatedContainer(
-                duration: _duration,
-                curve: Curves.easeOutBack,
-                width: selected ? 52 : 32,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.greenSoft : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: AnimatedScale(
-                  scale: selected ? 1.08 : 1.0,
-                  duration: _duration,
-                  curve: Curves.easeOutBack,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      selected ? selectedIcon : icon,
-                      key: ValueKey(selected),
-                      color: color,
-                      size: 24,
-                    ),
+          behavior: HitTestBehavior.opaque,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              children: [
+                Icon(icon, color: color, size: 26),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: AppText.caption2.copyWith(
+                    color: color,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              AnimatedDefaultTextStyle(
-                duration: _duration,
-                style: AppText.caption2.copyWith(
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-                child: Text(label),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -136,8 +161,8 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-/// The round green Add button that sits above the bar. Squishes on press,
-/// springs back with a ripple ring, and plays the "pop".
+/// The round green Add button. It shrinks while pressed and springs back;
+/// its plus turns into a close mark as the Add sheet opens.
 class _AddButton extends StatefulWidget {
   const _AddButton({required this.onTap});
 
@@ -147,112 +172,61 @@ class _AddButton extends StatefulWidget {
   State<_AddButton> createState() => _AddButtonState();
 }
 
-class _AddButtonState extends State<_AddButton>
-    with SingleTickerProviderStateMixin {
-  late final _ring = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 520),
-  );
+class _AddButtonState extends State<_AddButton> {
   bool _pressed = false;
-
-  @override
-  void dispose() {
-    _ring.dispose();
-    super.dispose();
-  }
 
   void _handleTap() {
     Feels.pop();
-    _ring.forward(from: 0);
     widget.onTap();
   }
 
   @override
   Widget build(BuildContext context) {
-    const size = 60.0;
+    // Runs from 0 to 1 while another screen (the sheet) covers this one.
+    final covered =
+        ModalRoute.of(context)?.secondaryAnimation ?? kAlwaysDismissedAnimation;
+    const plus = Icon(Icons.add_rounded, color: AppColors.ink, size: 34);
     return Semantics(
       button: true,
-      label: 'Add a transaction',
+      label: 'Add transaction',
       excludeSemantics: true,
-      child: SizedBox(
-        width: 84,
-        // The button is taller than the bar, so let it overflow upwards.
-        child: OverflowBox(
-          maxHeight: 100,
-          child: Transform.translate(
-            offset: const Offset(0, -14),
-            child: GestureDetector(
-              onTapDown: (_) => setState(() => _pressed = true),
-              onTapCancel: () => setState(() => _pressed = false),
-              onTapUp: (_) => setState(() => _pressed = false),
-              onTap: _handleTap,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  // Ripple ring that expands and fades after a tap.
-                  AnimatedBuilder(
-                    animation: _ring,
-                    builder: (context, _) {
-                      final t = Curves.easeOut.transform(_ring.value);
-                      if (_ring.value == 0 || _ring.value == 1) {
-                        return const SizedBox(width: size, height: size);
-                      }
-                      return Container(
-                        width: size + 28 * t,
-                        height: size + 28 * t,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.green.withValues(
-                              alpha: 0.55 * (1 - t),
-                            ),
-                            width: 3,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  AnimatedScale(
-                    scale: _pressed ? 0.86 : 1.0,
-                    duration: Duration(milliseconds: _pressed ? 90 : 420),
-                    curve: _pressed ? Curves.easeOut : Curves.elasticOut,
-                    child: Container(
-                      width: size,
-                      height: size,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.greenLight, AppColors.greenDark],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0x5900A86B),
-                            offset: Offset(0, 8),
-                            blurRadius: 18,
-                          ),
-                        ],
-                        border: Border.fromBorderSide(
-                          BorderSide(color: Colors.white, width: 3),
-                        ),
-                      ),
-                      child: AnimatedRotation(
-                        turns: _pressed ? 0.125 : 0,
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutBack,
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTap: _handleTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.92 : 1,
+          duration: AppMotion.of(
+            context,
+            _pressed ? AppMotion.press : const Duration(milliseconds: 420),
+          ),
+          curve: _pressed ? Curves.easeOut : Curves.elasticOut,
+          child: Container(
+            width: 66,
+            height: 66,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.addTop, AppColors.greenDark],
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x4D00A86B),
+                  offset: Offset(0, 8),
+                  blurRadius: 18,
+                ),
+              ],
             ),
+            child: AppMotion.reduced(context)
+                ? plus
+                : RotationTransition(
+                    // 135 degrees
+                    turns: Tween(begin: 0.0, end: 0.375).animate(covered),
+                    child: plus,
+                  ),
           ),
         ),
       ),
