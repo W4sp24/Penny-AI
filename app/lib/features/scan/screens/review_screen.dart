@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/feedback/feels.dart';
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/transaction.dart';
@@ -17,6 +18,7 @@ import '../../transactions/bloc/transactions_bloc.dart';
 import '../../transactions/widgets/transaction_fields.dart';
 import '../../transactions/widgets/transaction_form_controller.dart';
 import '../bloc/scan_bloc.dart';
+import '../receipt_capture.dart';
 import '../widgets/reading_overlay.dart';
 import '../widgets/receipt_preview.dart';
 
@@ -98,9 +100,11 @@ class _ReviewViewState extends State<_ReviewView> {
   void _onSaveState(BuildContext context, TransactionState state) {
     final messenger = ScaffoldMessenger.of(context);
     if (state is TransactionSaved) {
+      Feels.success();
       messenger.showSnackBar(const SnackBar(content: Text('Receipt saved')));
       context.go('/');
     } else if (state is TransactionFailure) {
+      Feels.error();
       messenger.showSnackBar(SnackBar(content: Text(state.message)));
     }
   }
@@ -166,7 +170,8 @@ class _ReviewViewState extends State<_ReviewView> {
               context.watch<TransactionBloc>().state is TransactionSaving;
           return Column(
             children: [
-              _SheetHeader(onRetake: () => context.pushReplacement('/scan')),
+              _SheetHeader(
+                  onRetake: () => captureReceipt(context, replace: true)),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

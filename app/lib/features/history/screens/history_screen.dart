@@ -11,6 +11,7 @@ import '../../../data/models/transaction.dart';
 import '../../../data/repositories/transaction_repository.dart';
 import '../../categories/categories_cubit.dart';
 import '../../dashboard/bloc/dashboard_bloc.dart';
+import '../../scan/receipt_capture.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../../transactions/bloc/transactions_bloc.dart';
 import '../../transactions/widgets/transaction_form_controller.dart';
@@ -193,7 +194,7 @@ class _HistoryViewState extends State<_HistoryView> {
                 'purchases. Penny groups them by day for you.',
             primaryLabel: 'Scan a receipt',
             primaryIcon: Icons.document_scanner_outlined,
-            onPrimary: () => context.push('/scan'),
+            onPrimary: () => captureReceipt(context),
             secondaryLabel: 'Add one by hand',
             onSecondary: () => context.push('/transactions/new'),
           ),

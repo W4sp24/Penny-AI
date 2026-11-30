@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/feedback/feels.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/scan_result.dart';
 import '../../categories/categories_cubit.dart';
@@ -40,7 +41,12 @@ class _QuickAddBarState extends State<QuickAddBar> {
   Widget build(BuildContext context) {
     return BlocConsumer<QuickAddBloc, QuickAddState>(
       listener: (context, state) {
-        if (state is QuickAddSuccess) widget.onResult(state.result);
+        if (state is QuickAddSuccess) {
+          Feels.success();
+          widget.onResult(state.result);
+        } else if (state is QuickAddFailure) {
+          Feels.error();
+        }
       },
       builder: (context, state) {
         final loading = state is QuickAddLoading;

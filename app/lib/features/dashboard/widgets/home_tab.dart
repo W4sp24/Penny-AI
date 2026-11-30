@@ -8,6 +8,7 @@ import '../../../data/models/app_user.dart';
 import '../../../data/models/transaction.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../categories/categories_cubit.dart';
+import '../../scan/receipt_capture.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../bloc/dashboard_bloc.dart';
 import 'category_row.dart';
@@ -57,18 +58,6 @@ class HomeTab extends StatelessWidget {
             PennyNavBar(
               title: 'Budget',
               large: true,
-              icons: [
-                NavBarIcon(
-                  icon: Icons.document_scanner_outlined,
-                  tooltip: 'Scan a receipt',
-                  onPressed: () => context.push('/scan'),
-                ),
-                NavBarIcon(
-                  icon: Icons.add_rounded,
-                  tooltip: 'Add a transaction',
-                  onPressed: () => context.push('/transactions/new'),
-                ),
-              ],
               avatarLetter: _avatarLetter,
               onAvatar: () => _confirmLogOut(context),
             ),
@@ -100,19 +89,17 @@ class HomeTab extends StatelessWidget {
                       ),
                   },
                   const SizedBox(height: AppSpacing.xl),
-                  PennyButton(
-                    label: 'Scan a receipt',
-                    icon: Icons.document_scanner_outlined,
-                    onPressed: () => context.push('/scan'),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  PennyBanner(
-                    tone: BannerTone.penny,
-                    title: 'Add with a sentence',
-                    body: 'Type something like "lunch 180 at Jollibee" '
-                        'and Penny fills in the form for you.',
-                    actionLabel: 'Tell Penny',
-                    onAction: () => context.push('/transactions/new'),
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 80),
+                    child: PennyBanner(
+                      tone: BannerTone.penny,
+                      title: 'Add with a sentence or a photo',
+                      body: 'Tap + to type something like "lunch 180 at '
+                          'Jollibee", or snap a receipt. Penny fills in '
+                          'the form for you.',
+                      actionLabel: 'Tell Penny',
+                      onAction: () => context.push('/transactions/new'),
+                    ),
                   ),
                   if (state.status == DashboardStatus.ready)
                     ..._lists(context, state, categories),
@@ -139,7 +126,7 @@ class HomeTab extends StatelessWidget {
             body: 'Scan a receipt or add a purchase, and it shows up here.',
             primaryLabel: 'Scan a receipt',
             primaryIcon: Icons.document_scanner_outlined,
-            onPrimary: () => context.push('/scan'),
+            onPrimary: () => captureReceipt(context),
             secondaryLabel: 'Add one by hand',
             onSecondary: () => context.push('/transactions/new'),
           ),
