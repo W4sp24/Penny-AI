@@ -11,17 +11,17 @@ class CategoryStyle {
 
   /// Every icon name used in default_categories.dart.
   static const _icons = <String, IconData>{
-    'restaurant': Icons.restaurant_rounded,
-    'directions_bus': Icons.directions_bus_rounded,
+    'restaurant': Icons.restaurant_outlined,
+    'directions_bus': Icons.directions_bus_outlined,
     'wifi': Icons.wifi_rounded,
-    'school': Icons.school_rounded,
-    'receipt_long': Icons.receipt_long_rounded,
-    'shopping_bag': Icons.shopping_bag_rounded,
-    'favorite': Icons.favorite_rounded,
+    'school': Icons.school_outlined,
+    'receipt_long': Icons.receipt_long_outlined,
+    'shopping_bag': Icons.shopping_bag_outlined,
+    'favorite': Icons.favorite_outline_rounded,
     'more_horiz': Icons.more_horiz_rounded,
-    'payments': Icons.payments_rounded,
-    'account_balance_wallet': Icons.account_balance_wallet_rounded,
-    'add_circle': Icons.add_circle_rounded,
+    'payments': Icons.payments_outlined,
+    'account_balance_wallet': Icons.account_balance_wallet_outlined,
+    'add_circle': Icons.add_circle_outline_rounded,
   };
 
   /// The icon for a name, or a plain "category" icon for unknown names.

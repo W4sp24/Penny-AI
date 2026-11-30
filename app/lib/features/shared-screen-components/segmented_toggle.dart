@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_text.dart';
+import '../../core/feedback/feels.dart';
+import '../../core/theme/app_theme.dart';
 
-/// The v4 segmented control: a grey track with a white pill on the
-/// selected option. Used for Sign up / Log in, List / Calendar,
-/// Spent / Income / Net, and Expense / Income.
+/// The segmented control: a grey track with a white pill that slides to
+/// the selected option. Used for Sign up / Log in, Spent / Income / Net,
+/// and Expense / Income.
 ///
 /// [onBrand] gives the see-through track used on the green hero card.
 class SegmentedToggle extends StatelessWidget {
@@ -29,13 +28,43 @@ class SegmentedToggle extends StatelessWidget {
       height: AppSpacing.minTap,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: onBrand ? Colors.white.withValues(alpha: 0.4) : AppColors.hairline,
+        color: onBrand ? Colors.white.withValues(alpha: 0.32) : AppColors.track,
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (var i = 0; i < options.length; i++)
-            Expanded(child: _segment(i)),
+          // -1 is the first option, 1 is the last.
+          AnimatedAlign(
+            alignment: Alignment(
+              -1 + 2 * selectedIndex / (options.length - 1),
+              0,
+            ),
+            duration: AppMotion.of(context, AppMotion.small),
+            curve: AppMotion.standard,
+            child: FractionallySizedBox(
+              widthFactor: 1 / options.length,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1F000000),
+                      offset: Offset(0, 3),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < options.length; i++)
+                Expanded(child: _segment(i)),
+            ],
+          ),
         ],
       ),
     );
@@ -47,29 +76,18 @@ class SegmentedToggle extends StatelessWidget {
       button: true,
       selected: on,
       child: GestureDetector(
-        onTap: () => onChanged(i),
+        onTap: () {
+          if (!on) Feels.tap();
+          onChanged(i);
+        },
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: on
-                ? const [
-                    BoxShadow(
-                        color: Color(0x2E101828),
-                        offset: Offset(0, 1),
-                        blurRadius: 3),
-                  ]
-                : null,
-          ),
+        child: Center(
           child: Text(
             options[i],
+            maxLines: 1,
             style: AppText.subheadline.copyWith(
               fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-              color: on || onBrand ? AppColors.ink : const Color(0xFF364152),
+              color: on || onBrand ? AppColors.ink : AppColors.inkSecondary,
             ),
           ),
         ),

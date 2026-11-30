@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/models/category.dart';
 import 'category_style.dart';
+import 'penny_icon.dart';
 
-/// The small rounded square with an icon in it (v4 "IconTile").
+/// The small rounded square with an icon in it.
 /// Used inside rows, chips, banners and empty states.
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
-    required this.icon,
+    required IconData this.icon,
     required this.color,
     this.background,
-    this.size = 36,
+    this.size = 40,
   });
 
   /// A tile in a category's own color, e.g. green fork and knife for Food.
-  factory IconTile.category(Category category, {Key? key, double size = 36}) {
+  factory IconTile.category(Category category, {Key? key, double size = 40}) {
     final color = CategoryStyle.colorOf(category);
     return IconTile(
       key: key,
@@ -28,33 +28,32 @@ class IconTile extends StatelessWidget {
     );
   }
 
-  /// The violet Penny tile with a white sparkle.
+  /// The violet Penny tile with the chat-peso mark.
   const IconTile.penny({super.key, this.size = 28})
-      : icon = Icons.auto_awesome_rounded,
-        color = Colors.white,
-        background = AppColors.penny;
+    : icon = null,
+      color = Colors.white,
+      background = AppColors.penny;
 
-  final IconData icon;
+  final IconData? icon; // null = Penny's mark
   final Color color;
   final Color? background; // defaults to a pale tint of [color]
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    // v4: 8 radius for small tiles, 16 for big ones, 12 in between.
-    final radius = size <= 28
-        ? AppRadius.small
-        : size >= 64
-            ? AppRadius.card
-            : AppRadius.medium;
+    final penny = icon == null;
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: background ?? CategoryStyle.tint(color),
-        borderRadius: BorderRadius.circular(radius),
+        color: penny ? null : background ?? CategoryStyle.tint(color),
+        gradient: penny ? AppColors.pennyGradient : null,
+        borderRadius: BorderRadius.circular(size * (penny ? 0.31 : 0.28)),
       ),
-      child: Icon(icon, color: color, size: size * 0.55),
+      child: penny
+          ? PennyMark(size: size * 0.62, color: color)
+          : Icon(icon, color: color, size: size * 0.55),
     );
   }
 }

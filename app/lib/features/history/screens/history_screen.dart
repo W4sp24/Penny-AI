@@ -11,13 +11,15 @@ import '../../../data/models/transaction.dart';
 import '../../../data/repositories/transaction_repository.dart';
 import '../../categories/categories_cubit.dart';
 import '../../dashboard/bloc/dashboard_bloc.dart';
+import '../../scan/receipt_capture.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../../transactions/bloc/transactions_bloc.dart';
 import '../../transactions/widgets/transaction_form_controller.dart';
+import '../widgets/receipt_sheet.dart';
 
-/// Screen 3, the History tab (v4 "History"): search, category chips, and
+/// Screen 3, the History tab: search, category chips, and
 /// the month's transactions grouped by day. Swipe a row left to delete it,
-/// with Undo on the snackbar.
+/// with Undo on the snackbar. Rows with a receipt open it in a half sheet.
 ///
 /// It shows the month picked on the Budget tab, so it needs the
 /// DashboardBloc and CategoriesCubit from the Dashboard screen above it.
@@ -64,6 +66,24 @@ class _HistoryViewState extends State<_HistoryView> {
   void _delete(Transaction txn) {
     setState(() => _hidden.add(txn.id));
     context.read<TransactionBloc>().add(TransactionDeleteRequested(txn));
+  }
+
+  void _edit(Transaction txn) =>
+      context.push('/transactions/edit', extra: txn);
+
+  /// Rows with a receipt open the half sheet first.
+  Future<void> _openReceipt(
+      Transaction txn, String title, String categoryName) async {
+    FocusScope.of(context).unfocus();
+    final action = await showReceiptSheet(
+      context,
+      txn: txn,
+      title: title,
+      categoryName: categoryName,
+    );
+    if (!mounted) return;
+    if (action == ReceiptSheetAction.delete) _delete(txn);
+    if (action == ReceiptSheetAction.edit) _edit(txn);
   }
 
   /// Saves the deleted transaction again under the same id.
@@ -115,20 +135,13 @@ class _HistoryViewState extends State<_HistoryView> {
           return GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             child: ListView(
-              padding: EdgeInsets.zero,
+              // Room for the tab bar, which floats over the list.
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
-                PennyNavBar(
-                  title: 'History',
-                  large: true,
-                  icons: [
-                    NavBarIcon(
-                      icon: Icons.add_rounded,
-                      tooltip: 'Add a transaction',
-                      onPressed: () => context.push('/transactions/new'),
-                    ),
-                  ],
-                ),
+                const PennyNavBar(title: 'History'),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   child: Column(
@@ -148,7 +161,7 @@ class _HistoryViewState extends State<_HistoryView> {
       BuildContext context, DashboardState state, CategoriesCubit categories) {
     final month = DateFormat('MMMM y').format(state.month);
     final monthLine = Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.md),
+      padding: const EdgeInsets.only(left: 6, top: 4, bottom: 12),
       child: Text(
         'Showing $month. Change the month on the Budget tab.',
         style: AppText.footnote.copyWith(color: AppColors.inkSecondary),
@@ -193,7 +206,7 @@ class _HistoryViewState extends State<_HistoryView> {
                 'purchases. Penny groups them by day for you.',
             primaryLabel: 'Scan a receipt',
             primaryIcon: Icons.document_scanner_outlined,
-            onPrimary: () => context.push('/scan'),
+            onPrimary: () => captureReceipt(context),
             secondaryLabel: 'Add one by hand',
             onSecondary: () => context.push('/transactions/new'),
           ),
@@ -204,17 +217,15 @@ class _HistoryViewState extends State<_HistoryView> {
     final shown = all.where((t) => _matches(t, categories)).toList();
     return [
       monthLine,
-      PennyField(
+      SearchField(
         label: 'Search transactions',
         controller: _search,
         hint: 'Search store or note',
-        isSearch: true,
-        textInputAction: TextInputAction.search,
         onChanged: (_) => setState(() {}),
       ),
       const SizedBox(height: AppSpacing.md),
       _chips(all, categories),
-      const SizedBox(height: AppSpacing.lg),
+      const SizedBox(height: AppSpacing.xl),
       if (shown.isEmpty)
         GroupedCard(children: [
           EmptyState(
@@ -299,7 +310,7 @@ class _HistoryViewState extends State<_HistoryView> {
         for (var i = 0; i < day.length; i++)
           _row(context, day[i], categories, i < day.length - 1),
       ]),
-      const SizedBox(height: AppSpacing.xl),
+      const SizedBox(height: 22),
     ];
   }
 
@@ -314,7 +325,7 @@ class _HistoryViewState extends State<_HistoryView> {
             : categoryName;
     return TxnRow(
       leading: category == null
-          ? const IconTile(icon: Icons.category_rounded, color: AppColors.inkSecondary)
+          ? const IconTile(icon: Icons.category_outlined, color: AppColors.inkSecondary)
           : IconTile.category(category),
       title: title,
       meta: txn.receiptPath != null ? '$categoryName · Receipt saved' : categoryName,
@@ -322,7 +333,9 @@ class _HistoryViewState extends State<_HistoryView> {
       hasReceipt: txn.receiptPath != null,
       isIncome: txn.type == TransactionType.income,
       showSeparator: separator,
-      onTap: () => context.push('/transactions/edit', extra: txn),
+      onTap: () => txn.receiptPath == null
+          ? _edit(txn)
+          : _openReceipt(txn, title, categoryName),
       onDelete: () => _delete(txn),
       dismissId: txn.id,
     );

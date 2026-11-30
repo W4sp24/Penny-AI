@@ -17,8 +17,8 @@ import '../widgets/home_tab.dart';
 /// The app's home ("/"). It is also the sign-in gate:
 /// - while Firebase is still checking the session, a short loading screen;
 /// - signed out, the Login / Sign up screen;
-/// - signed in, the Budget and History tabs, with Scan and Add in the
-///   tab bar too.
+/// - signed in, the Budget and History tabs, with the raised Add button
+///   between them (Scan lives inside the Add screen).
 ///
 /// Because it reacts to AuthCubit, signing in or logging out switches the
 /// screen by itself, with no router change.
@@ -40,8 +40,10 @@ class DashboardScreen extends StatelessWidget {
           AuthInitial() => const _Splash(),
           Unauthenticated() => const AuthScreen(),
           // A new key per user so their data is loaded fresh.
-          Authenticated(:final user) =>
-            _SignedInHome(key: ValueKey(user.uid), user: user),
+          Authenticated(:final user) => _SignedInHome(
+            key: ValueKey(user.uid),
+            user: user,
+          ),
         };
       },
     );
@@ -59,11 +61,65 @@ class _Splash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconTile.penny(size: 56),
-            SizedBox(height: AppSpacing.lg),
+            PennyLogo(size: 48),
+            SizedBox(height: AppSpacing.xxl),
             CircularProgressIndicator(color: AppColors.green),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// An IndexedStack (so each tab keeps its scroll position) that fades and
+/// nudges the new tab in whenever [index] changes.
+class _FadeIndexedStack extends StatefulWidget {
+  const _FadeIndexedStack({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_FadeIndexedStack> createState() => _FadeIndexedStackState();
+}
+
+class _FadeIndexedStackState extends State<_FadeIndexedStack>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.small,
+    value: 1,
+  );
+  late final _curve = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.standard,
+  );
+
+  @override
+  void didUpdateWidget(_FadeIndexedStack old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index && !AppMotion.reduced(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curve,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.015),
+          end: Offset.zero,
+        ).animate(_curve),
+        child: IndexedStack(index: widget.index, children: widget.children),
       ),
     );
   }
@@ -100,8 +156,9 @@ class _SignedInHomeState extends State<_SignedInHome> {
         ),
       ],
       child: Scaffold(
+        extendBody: true, // content shows through the frosted tab bar
         body: MintBackground(
-          child: IndexedStack(
+          child: _FadeIndexedStack(
             index: _tab,
             children: [
               HomeTab(user: widget.user, onSeeAll: () => _openTab(1)),
@@ -112,7 +169,6 @@ class _SignedInHomeState extends State<_SignedInHome> {
         bottomNavigationBar: PennyTabBar(
           currentIndex: _tab,
           onTap: _openTab,
-          onScan: () => context.push('/scan'),
           onAdd: () => context.push('/transactions/new'),
         ),
       ),

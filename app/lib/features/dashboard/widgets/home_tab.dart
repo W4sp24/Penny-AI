@@ -8,15 +8,17 @@ import '../../../data/models/app_user.dart';
 import '../../../data/models/transaction.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../categories/categories_cubit.dart';
+import '../../scan/receipt_capture.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../bloc/dashboard_bloc.dart';
 import 'category_row.dart';
 import 'hero_card.dart';
 import 'month_picker.dart';
+import 'tell_penny_row.dart';
 
-/// Screen 2, the Budget tab (v4 "Budget"): month picker, the green
-/// Spent / Income / Net card, Scan, Penny's card, where the money went and
-/// the most recent transactions.
+/// Screen 2, the Budget tab: month picker, the green Spent / Income / Net
+/// card, the Tell Penny shortcut, where the money went and the most recent
+/// transactions.
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key, required this.user, required this.onSeeAll});
 
@@ -52,23 +54,13 @@ class HomeTab extends StatelessWidget {
       builder: (context, state) {
         final bloc = context.read<DashboardBloc>();
         return ListView(
-          padding: EdgeInsets.zero,
+          // Room for the tab bar, which floats over the list.
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             PennyNavBar(
               title: 'Budget',
-              large: true,
-              icons: [
-                NavBarIcon(
-                  icon: Icons.document_scanner_outlined,
-                  tooltip: 'Scan a receipt',
-                  onPressed: () => context.push('/scan'),
-                ),
-                NavBarIcon(
-                  icon: Icons.add_rounded,
-                  tooltip: 'Add a transaction',
-                  onPressed: () => context.push('/transactions/new'),
-                ),
-              ],
               avatarLetter: _avatarLetter,
               onAvatar: () => _confirmLogOut(context),
             ),
@@ -81,7 +73,7 @@ class HomeTab extends StatelessWidget {
                     month: state.month,
                     onChanged: (m) => bloc.add(DashboardMonthChanged(m)),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs),
                   switch (state.status) {
                     DashboardStatus.loading => const HeroCardLoading(),
                     DashboardStatus.failure => PennyBanner(
@@ -99,20 +91,9 @@ class HomeTab extends StatelessWidget {
                             : _name(categories, state.byCategory.first.categoryId),
                       ),
                   },
-                  const SizedBox(height: AppSpacing.xl),
-                  PennyButton(
-                    label: 'Scan a receipt',
-                    icon: Icons.document_scanner_outlined,
-                    onPressed: () => context.push('/scan'),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  PennyBanner(
-                    tone: BannerTone.penny,
-                    title: 'Add with a sentence',
-                    body: 'Type something like "lunch 180 at Jollibee" '
-                        'and Penny fills in the form for you.',
-                    actionLabel: 'Tell Penny',
-                    onAction: () => context.push('/transactions/new'),
+                  const SizedBox(height: 14),
+                  TellPennyRow(
+                    onTap: () => context.push('/transactions/new?tell=1'),
                   ),
                   if (state.status == DashboardStatus.ready)
                     ..._lists(context, state, categories),
@@ -139,7 +120,7 @@ class HomeTab extends StatelessWidget {
             body: 'Scan a receipt or add a purchase, and it shows up here.',
             primaryLabel: 'Scan a receipt',
             primaryIcon: Icons.document_scanner_outlined,
-            onPrimary: () => context.push('/scan'),
+            onPrimary: () => captureReceipt(context),
             secondaryLabel: 'Add one by hand',
             onSecondary: () => context.push('/transactions/new'),
           ),
@@ -151,13 +132,13 @@ class HomeTab extends StatelessWidget {
     final recent = state.transactions.take(5).toList();
     return [
       if (top.isNotEmpty) ...[
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: 18),
         SectionHeader(
           title: 'Where it went',
           actionLabel: 'See all',
           onAction: onSeeAll,
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: 2),
         GroupedCard(children: [
           for (var i = 0; i < top.length; i++)
             CategoryRow(
@@ -169,9 +150,9 @@ class HomeTab extends StatelessWidget {
             ),
         ]),
       ],
-      const SizedBox(height: AppSpacing.xl),
+      const SizedBox(height: 18),
       SectionHeader(title: 'Recent', actionLabel: 'See all', onAction: onSeeAll),
-      const SizedBox(height: AppSpacing.sm),
+      const SizedBox(height: 2),
       GroupedCard(children: [
         for (var i = 0; i < recent.length; i++)
           _recentRow(context, recent[i], categories, i < recent.length - 1),
@@ -190,7 +171,7 @@ class HomeTab extends StatelessWidget {
             : categoryName;
     return TxnRow(
       leading: category == null
-          ? const IconTile(icon: Icons.category_rounded, color: AppColors.inkSecondary)
+          ? const IconTile(icon: Icons.category_outlined, color: AppColors.inkSecondary)
           : IconTile.category(category),
       title: title,
       meta: '$categoryName · ${DateFormat('MMM d').format(txn.date)}',

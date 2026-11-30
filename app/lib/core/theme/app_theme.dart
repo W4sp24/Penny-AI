@@ -5,6 +5,7 @@ import 'app_spacing.dart';
 import 'app_text.dart';
 
 export 'app_colors.dart';
+export 'app_motion.dart';
 export 'app_spacing.dart';
 export 'app_text.dart';
 
@@ -56,7 +57,7 @@ class AppTheme {
       ),
       actionTextColor: AppColors.green,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.button),
       ),
     ),
     datePickerTheme: const DatePickerThemeData(

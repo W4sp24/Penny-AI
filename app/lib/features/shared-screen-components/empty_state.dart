@@ -25,7 +25,7 @@ class EmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String body;
-  final bool penny; // violet tile instead of grey
+  final bool penny; // Penny's own tile instead of [icon]
   final String? primaryLabel;
   final IconData? primaryIcon;
   final VoidCallback? onPrimary;
@@ -39,12 +39,14 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconTile(
-            icon: icon,
-            size: 64,
-            color: penny ? Colors.white : const Color(0xFF364152),
-            background: penny ? AppColors.penny : AppColors.fill,
-          ),
+          penny
+              ? const IconTile.penny(size: 64)
+              : IconTile(
+                  icon: icon,
+                  size: 64,
+                  color: const Color(0xFF364152),
+                  background: AppColors.fill,
+                ),
           const SizedBox(height: AppSpacing.lg),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),

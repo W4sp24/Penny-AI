@@ -16,6 +16,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../../data/default_categories.dart';
 import '../../data/models/app_user.dart';
@@ -26,6 +27,7 @@ import '../../data/repositories/ai_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
+import '../errors/failure.dart';
 import '../money/money.dart';
 
 /// TEMPORARY-DEMO-MODE: true = fake data, no sign-in, no internet.
@@ -156,6 +158,11 @@ class DemoAiRepository implements AiRepository {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     return 'demo/$txnId.jpg';
   }
+
+  /// Demo receipts have no real photo.
+  @override
+  Future<Uint8List> loadReceipt(String storagePath) async =>
+      throw const Failure('No photo in demo mode.');
 
   /// Always "reads" the same receipt.
   @override

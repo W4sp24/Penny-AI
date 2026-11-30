@@ -15,6 +15,20 @@ import 'data/repositories/firestore_transaction_repository.dart';
 import 'data/repositories/transaction_repository.dart';
 import 'features/auth/cubit/auth_cubit.dart';
 
+/// iOS-style bounce at the end of a list instead of the Android 12 stretch.
+class _BounceScrollBehavior extends MaterialScrollBehavior {
+  const _BounceScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(decelerationRate: ScrollDecelerationRate.fast);
+}
+
 class PennyApp extends StatelessWidget {
   const PennyApp({super.key});
 
@@ -59,6 +73,10 @@ class PennyApp extends StatelessWidget {
           title: 'Penny AI',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
+          // The dark edge seen behind a raised sheet.
+          builder: (context, child) =>
+              ColoredBox(color: AppColors.ink, child: child),
+          scrollBehavior: const _BounceScrollBehavior(),
           routerConfig: appRouter,
         ),
       ),

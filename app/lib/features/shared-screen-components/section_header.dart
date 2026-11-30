@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_text.dart';
+import '../../core/theme/app_theme.dart';
 
 /// A section title with an optional green text link on the right,
-/// e.g. "Today ........ See all".
+/// e.g. "Recent ........ See all".
 ///
 /// [small] gives the 15pt day header used in History ("Today, Nov 18"),
 /// with [trailingText] for the day's total.
@@ -28,20 +26,27 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titleStyle = small
-        ? AppText.subheadline.copyWith(fontWeight: FontWeight.w600)
-        : AppText.title3;
+        ? AppText.subheadline.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkSecondary,
+          )
+        : AppText.title2;
     return Padding(
-      padding: const EdgeInsets.only(left: AppSpacing.xs),
+      padding: const EdgeInsets.only(left: 6),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: Text(title, style: titleStyle)),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: titleStyle),
+            ),
+          ),
           if (trailingText != null)
             Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              padding: const EdgeInsets.only(right: 6),
               child: Text(
                 trailingText!,
-                style: AppText.subheadline.copyWith(
+                style: AppText.footnote.copyWith(
                   color: AppColors.inkSecondary,
                   fontFeatures: AppText.tabular,
                 ),
@@ -53,8 +58,10 @@ class SectionHeader extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.link,
                 minimumSize: const Size(AppSpacing.minTap, AppSpacing.minTap),
-                textStyle:
-                    AppText.subheadline.copyWith(fontWeight: FontWeight.w600),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                textStyle: AppText.subheadline.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               child: Text(actionLabel!),
             ),

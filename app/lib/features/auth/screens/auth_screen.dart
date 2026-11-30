@@ -1,11 +1,15 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../shared-screen-components/shared_components.dart';
 import '../cubit/auth_cubit.dart';
+import '../widgets/auth_art.dart';
 
-/// Screen 1: Sign up / Log in on one screen (v4 "Sign up or log in").
+/// Screen 1: Sign up / Log in on one screen. Artwork on top, the form on a
+/// white sheet below it.
 /// It only calls methods on AuthCubit. When the sign-in works, the Dashboard
 /// screen's gate sees the new status and shows the app.
 class AuthScreen extends StatefulWidget {
@@ -25,7 +29,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool _isSignUp = true;
 
-  /// The red line under each field, set when "Create account" is tapped.
+  /// The red lines under the fields, set when "Create account" is tapped.
   String? _nameError;
   String? _emailError;
   String? _passwordError;
@@ -61,18 +65,19 @@ class _AuthScreenState extends State<AuthScreen> {
     final email = _email.text.trim();
     final password = _password.text;
     setState(() {
-      _nameError =
-          _isSignUp && _name.text.trim().isEmpty ? 'Enter your name.' : null;
+      _nameError = _isSignUp && _name.text.trim().isEmpty
+          ? 'Enter your name.'
+          : null;
       _emailError = email.isEmpty
           ? 'Enter your email.'
           : !_emailPattern.hasMatch(email)
-              ? 'Enter an email like maria@example.com.'
-              : null;
+          ? 'Enter an email like maria@example.com.'
+          : null;
       _passwordError = password.isEmpty
           ? 'Enter your password.'
           : _isSignUp && password.length < _minPasswordLength
-              ? 'Use at least $_minPasswordLength characters.'
-              : null;
+          ? 'Use at least $_minPasswordLength characters.'
+          : null;
     });
     return _nameError == null && _emailError == null && _passwordError == null;
   }
@@ -97,126 +102,161 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: BlocBuilder<AuthCubit, AuthState>(
-          builder: (context, auth) {
-            final isLoading = auth is Unauthenticated && auth.isLoading;
-            final error = _hideBlocError || auth is! Unauthenticated
-                ? null
-                : auth.error;
-            return ListView(
+      // The sheet's color shows below the form when the page is overscrolled.
+      backgroundColor: AppColors.surface,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFA9F0C9), Color(0xFFD3F7E3), AppColors.surface],
+            stops: [0, 0.26, 0.5],
+          ),
+        ),
+        child: GestureDetector(
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: BlocBuilder<AuthCubit, AuthState>(
+            builder: (context, auth) => CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(16, top + 32, 16, 34),
-              children: [
-                _Heading(isSignUp: _isSignUp),
-                const SizedBox(height: AppSpacing.lg),
-                SegmentedToggle(
-                  options: const ['Sign up', 'Log in'],
-                  selectedIndex: _isSignUp ? 0 : 1,
-                  onChanged: _setMode,
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  PennyBanner(
-                    tone: BannerTone.error,
-                    title: _isSignUp
-                        ? "Penny couldn't create your account"
-                        : "Penny couldn't log you in",
-                    body: error,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                if (_isSignUp) ...[
-                  PennyField(
-                    label: 'Name',
-                    controller: _name,
-                    hint: 'Maria Santos',
-                    error: _nameError,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                PennyField(
-                  label: 'Email',
-                  controller: _email,
-                  hint: 'maria@example.com',
-                  error: _emailError,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                PennyField(
-                  label: 'Password',
-                  controller: _password,
-                  isPassword: true,
-                  error: _passwordError,
-                  help: _passwordHelp,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                PennyButton(
-                  label: _isSignUp ? 'Create account' : 'Log in',
-                  loading: isLoading,
-                  loadingLabel: _isSignUp ? 'Creating account…' : 'Logging in…',
-                  onPressed: _submit,
+              slivers: [
+                const SliverToBoxAdapter(child: AuthArt()),
+                // At least fills the screen; grows and scrolls when needed.
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _sheet(context, auth),
                 ),
               ],
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  /// "At least 8 characters" while signing up, with a check once it's met.
-  String? get _passwordHelp {
-    if (!_isSignUp) return null;
-    final ok = _password.text.length >= _minPasswordLength;
-    return ok
-        ? '✓ At least $_minPasswordLength characters'
-        : 'At least $_minPasswordLength characters';
-  }
-}
-
-/// The Penny badge, title and one line under it.
-class _Heading extends StatelessWidget {
-  const _Heading({required this.isSignUp});
-
-  final bool isSignUp;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const IconTile.penny(size: 36),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              'Penny AI',
-              style: AppText.headline.copyWith(color: AppColors.pennyText),
+  Widget _sheet(BuildContext context, AuthState auth) {
+    final isLoading = auth is Unauthenticated && auth.isLoading;
+    final error = _hideBlocError || auth is! Unauthenticated
+        ? null
+        : auth.error;
+    final bottom = max(MediaQuery.paddingOf(context).bottom, 12.0) + 16;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 26, 20, bottom),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F006446),
+            offset: Offset(0, -14),
+            blurRadius: 40,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              _isSignUp ? 'Create your account' : 'Welcome back',
+              style: AppText.title1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _isSignUp
+                ? 'It takes less than a minute.'
+                : 'Log in to see where your money went this month.',
+            style: AppText.subheadline.copyWith(color: AppColors.inkSecondary),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SegmentedToggle(
+            options: const ['Sign up', 'Log in'],
+            selectedIndex: _isSignUp ? 0 : 1,
+            onChanged: _setMode,
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 14),
+            PennyBanner(
+              tone: BannerTone.error,
+              title: _isSignUp
+                  ? "Penny couldn't create your account"
+                  : "Penny couldn't log you in",
+              body: error,
             ),
           ],
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Text(
-          isSignUp ? 'Create your account' : 'Welcome back',
-          style: AppText.title1,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          isSignUp
-              ? 'It takes less than a minute.'
-              : 'Log in to see where your money went this month.',
-          style: AppText.body.copyWith(color: AppColors.inkSecondary),
-        ),
-      ],
+          const SizedBox(height: 14),
+          FieldGroup(
+            color: const Color(0xFFF2F8F5),
+            children: [
+              if (_isSignUp)
+                FieldRow(
+                  key: const ValueKey('name'),
+                  label: 'Name',
+                  controller: _name,
+                  hint: 'Maria Santos',
+                  hasError: _nameError != null,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                ),
+              FieldRow(
+                key: const ValueKey('email'),
+                label: 'Email',
+                controller: _email,
+                hint: 'maria@example.com',
+                hasError: _emailError != null,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+              ),
+              FieldRow(
+                key: const ValueKey('password'),
+                label: 'Password',
+                controller: _password,
+                isPassword: true,
+                hasError: _passwordError != null,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ..._helpLines(),
+          const SizedBox(height: AppSpacing.xl),
+          const Spacer(),
+          PennyButton(
+            label: _isSignUp ? 'Create account' : 'Log in',
+            loading: isLoading,
+            loadingLabel: _isSignUp ? 'Creating account…' : 'Logging in…',
+            onPressed: _submit,
+          ),
+        ],
+      ),
     );
+  }
+
+  /// The errors in red, or the password rule while signing up (with a check
+  /// once it's met).
+  List<Widget> _helpLines() {
+    Widget line(String text, TextStyle style) => Padding(
+      padding: const EdgeInsets.only(left: 6, bottom: 2),
+      child: Text(text, style: style),
+    );
+    final errors = [_nameError, _emailError, _passwordError].nonNulls;
+    if (errors.isNotEmpty) {
+      final style = AppText.footnote.copyWith(
+        color: AppColors.dangerText,
+        fontWeight: FontWeight.w600,
+      );
+      return [for (final e in errors) line(e, style)];
+    }
+    if (!_isSignUp) return const [];
+    final ok = _password.text.length >= _minPasswordLength;
+    return [
+      line(
+        '${ok ? '✓ ' : ''}At least $_minPasswordLength characters',
+        AppText.footnote.copyWith(color: AppColors.inkSecondary),
+      ),
+    ];
   }
 }

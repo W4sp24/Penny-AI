@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Spacing on the v4 8-point grid (4-point steps).
+/// Spacing on the 8-point grid (4-point steps).
 class AppSpacing {
   AppSpacing._();
 
@@ -16,22 +16,29 @@ class AppSpacing {
   static const minTap = 44.0;
 }
 
-/// Corner radii from the v4 tokens.
+/// Corner radii from the design tokens.
 class AppRadius {
   AppRadius._();
 
   static const small = 8.0; // small tiles
-  static const medium = 12.0; // buttons, fields
-  static const card = 16.0; // cards
-  static const sheet = 24.0; // sheet tops
+  static const medium = 12.0; // segmented tracks
+  static const button = 16.0; // buttons, inputs, banners
+  static const card = 22.0; // grouped cards
+  static const hero = 26.0; // the green Budget card
+  static const sheet = 26.0; // sheet tops
 }
 
-/// The soft two-layer shadow v4 puts under cards.
+/// The soft shadow under white cards: a hairline edge plus a wide blur.
 class AppShadows {
   AppShadows._();
 
   static const card = [
-    BoxShadow(color: Color(0x0D101828), offset: Offset(0, 1), blurRadius: 2),
-    BoxShadow(color: Color(0x12101828), offset: Offset(0, 8), blurRadius: 24),
+    BoxShadow(color: Color(0x0F101828), spreadRadius: 0.5),
+    BoxShadow(color: Color(0x0F101828), offset: Offset(0, 14), blurRadius: 32),
+  ];
+
+  /// The green glow under primary buttons.
+  static const button = [
+    BoxShadow(color: Color(0x4700A86B), offset: Offset(0, 10), blurRadius: 20),
   ];
 }
