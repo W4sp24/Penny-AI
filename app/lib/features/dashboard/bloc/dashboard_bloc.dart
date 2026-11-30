@@ -12,7 +12,6 @@ part 'dashboard_state.dart';
 DateTime _firstOfMonth(DateTime date) => DateTime(date.year, date.month);
 
 /// Follows one month of transactions and turns them into the numbers the
-/// Dashboard shows (FR-20): spent, income and spending per category.
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   DashboardBloc(this._transactions)
     : super(DashboardState(month: _firstOfMonth(DateTime.now()))) {
